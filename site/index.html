@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alle Trinkbrunnen für morgen</title>
+<meta name="description" content="Alle öffentlichen Trinkbrunnen in Rheinland-Pfalz und Hessen auf einer Karte, nach Kreisen sortiert. Ergänze fehlende Angaben – sie fließen in OpenStreetMap ein.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#">atfm<span>.de</span></a>
+    <nav><a href="#mitmachen">Mitmachen</a><a href="#regionen">Regionen</a><span id="who"></span></nav>
+  </div>
+</header>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Alle Trinkbrunnen für morgen</h1>
+      <p class="lead">Jeder öffentliche Trinkbrunnen in Rheinland-Pfalz und Hessen, aus OpenStreetMap. Bei vielen fehlt, ob man Flaschen füllen kann oder ob sie im Winter laufen. Du weißt es? Trag es ein – es landet in OpenStreetMap und hilft allen Karten und Apps.</p>
+      <div class="figs" id="figs"></div>
+    </div>
+  </div>
+</section>
+<main class="wrap">
+  <div id="map" aria-label="Karte der Trinkbrunnen"></div>
+  <aside id="panel"></aside>
+</main>
+<section id="mitmachen" class="band">
+  <div class="wrap cols">
+    <div>
+      <h2>So hilfst du mit</h2>
+      <ol class="steps">
+        <li><b>Brunnen antippen.</b> Auf der Karte oder in der Liste deines Kreises.</li>
+        <li><b>Fragen beantworten.</b> Flaschen füllbar? Im Winter abgestellt? Ein Tipp genügt.</li>
+        <li><b>Absenden.</b> Ohne Anmeldung wird daraus ein Hinweis in OpenStreetMap, den Kartierende übernehmen. Mit deinem OSM-Konto landet die Angabe sofort in der Karte – unter deinem Namen.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Warum OpenStreetMap?</h2>
+      <p>OpenStreetMap ist die freie Weltkarte, die von Menschen wie dir gepflegt wird. Was du hier ergänzt, erscheint in Fahrrad-Navis, Wander-Apps und auf dieser Seite. Die Daten hier werden jede Nacht neu aus OpenStreetMap geladen.</p>
+      <p>Neuen Brunnen entdeckt? <button class="link" id="newBtn">Brunnen melden</button></p>
+    </div>
+  </div>
+</section>
+<section id="regionen" class="wrap">
+  <h2>Brunnen nach Regionen</h2>
+  <p class="mut">Der Balken zeigt, wie vollständig die Angaben im Kreis sind: Flaschen, Winterbetrieb, Rollstuhl, Kosten.</p>
+  <div id="regions"></div>
+</section>
+<footer><div class="wrap">Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, ODbL · <span id="stamp"></span></div></footer>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body></html>
