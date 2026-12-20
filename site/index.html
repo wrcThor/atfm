@@ -14,7 +14,7 @@
 </header>
 <section class="hero">
   <div class="wrap">
-    <div>
+    <div class="herotext">
       <h1>Alle Trinkbrunnen für morgen</h1>
       <p class="lead">Jeder öffentliche Trinkbrunnen in Rheinland-Pfalz und Hessen, aus OpenStreetMap. Bei vielen fehlt, ob man Flaschen füllen kann oder ob sie im Winter laufen. Du weißt es? Trag es ein – es landet in OpenStreetMap und hilft allen Karten und Apps.</p>
       <div class="figs" id="figs"></div>
@@ -25,8 +25,8 @@
   <div id="map" aria-label="Karte der Trinkbrunnen"></div>
   <aside id="panel"></aside>
 </main>
-<section id="mitmachen" class="band">
-  <div class="wrap cols">
+<section id="mitmachen" class="wrap">
+  <div class="glass cols">
     <div>
       <h2>So hilfst du mit</h2>
       <ol class="steps">
@@ -43,11 +43,13 @@
   </div>
 </section>
 <section id="regionen" class="wrap">
+  <div class="glass">
   <h2>Brunnen nach Regionen</h2>
   <p class="mut">Der Balken zeigt, wie vollständig die Angaben im Kreis sind: Flaschen, Winterbetrieb, Rollstuhl, Kosten.</p>
   <div id="regions"></div>
+  </div>
 </section>
-<footer><div class="wrap">Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, ODbL · <span id="stamp"></span></div></footer>
+<footer><div class="wrap">Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, ODbL · <span id="stamp"></span><br>Hintergrundfoto: <a href="https://commons.wikimedia.org/w/index.php?curid=29803978">„Water drop impact on a water-surface (2)“</a> von Davide Restivo, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.de">CC BY-SA 2.0</a>, verkleinert</div></footer>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
