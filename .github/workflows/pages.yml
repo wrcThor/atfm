@@ -1,0 +1,52 @@
+name: Daten aktualisieren und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 2 * * *"   # jede Nacht ca. 03:17 MEZ
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Brunnendaten aus OpenStreetMap holen
+        if: github.event_name != 'push'
+        run: python build/fetch.py
+      - name: Geänderte Daten committen
+        if: github.event_name != 'push'
+        run: |
+          if ! git diff --quiet -- site/data; then
+            git config user.name "atfm-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add site/data
+            git commit -m "Daten: nächtliche Aktualisierung aus OSM"
+            git push
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
