@@ -28,10 +28,10 @@ const art = f => [...new Set(["fountain","natural","man_made"].map(k => LABEL[k]
 // Warnung ganz oben, wenn OpenStreetMap das Wasser nicht als Trinkwasser fuehrt
 function warning(f) {
   const d = f.t.drinking_water, l = f.t["drinking_water:legal"];
-  if (d === "no") return "Kein Trinkwasser";
-  if (l === "no") return "Nicht amtlich als Trinkwasser ausgewiesen";
-  if (d === "untreated") return "Unbehandeltes Wasser";
-  if (d === "conditional") return "Nur bedingt Trinkwasser";
+  if (d === "no") return "In OpenStreetMap als „kein Trinkwasser“ eingetragen";
+  if (l === "no") return "Laut OpenStreetMap nicht amtlich als Trinkwasser ausgewiesen";
+  if (d === "untreated") return "In OpenStreetMap als „unbehandelt“ eingetragen";
+  if (d === "conditional") return "In OpenStreetMap als „nur bedingt Trinkwasser“ eingetragen";
   return "";
 }
 // Nur Links zu http(s) und zu Wikimedia Commons; Fotos werden verlinkt, nicht eingebunden (Bildrechte)
