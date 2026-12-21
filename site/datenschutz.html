@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Datenschutz – atfm.de</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><div class="wrap"><a class="brand" href="./">atfm<span>.de</span></a></div></header>
+<section class="wrap"><div class="glass">
+<h1>Datenschutzerklärung</h1>
+<p>Stand: 21. Dezember 2026</p>
+<h2>Verantwortlich</h2>
+<p>{{NAME}}, {{STRASSE}}, {{ORT}}, E-Mail: <a class="mail" href="#" data-u="kontakt" data-d="atfm.de">kontakt<svg class="at" role="img" aria-label="at" viewBox="0 0 24 24"><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>atfm.de</a></p>
+<h2>Kurz gesagt</h2>
+<p>atfm.de setzt keine Cookies, nutzt keine Statistik- oder Werbedienste und führt keine eigene Datenbank mit Nutzerdaten. Beim Aufruf erhalten GitHub (Hosting) und die OpenStreetMap Foundation (Kartenbilder) technisch bedingt deine IP-Adresse.</p>
+<h2>Hosting bei GitHub Pages</h2>
+<p>Die Seite liegt bei GitHub (GitHub B.V., Prins Bernhardplein 200, Amsterdam, Niederlande, und GitHub, Inc., USA). GitHub protokolliert beim Aufruf die IP-Adresse aus Sicherheitsgründen. Ich habe auf diese Protokolle keinen Zugriff. Rechtsgrundlage ist mein berechtigtes Interesse an einem sicheren und zuverlässigen Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Daten können in die USA übertragen werden; GitHub ist nach eigenen Angaben nach dem EU-U.S. Data Privacy Framework zertifiziert. Mehr dazu in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
+<h2>Kartenbilder von OpenStreetMap</h2>
+<p>Die Karte lädt Bilder von tile.openstreetmap.org, betrieben von der OpenStreetMap Foundation (Großbritannien) über ein weltweites Servernetz. Übertragen werden IP-Adresse, Angaben zum Browser, die Adresse dieser Website und der angezeigte Kartenausschnitt. Ohne diese Daten lässt sich die Karte nicht anzeigen. Rechtsgrundlage ist mein berechtigtes Interesse an einer brauchbaren Kartendarstellung (Art. 6 Abs. 1 lit. f DSGVO). Mehr dazu in der <a href="https://osmfoundation.org/wiki/Privacy_Policy">Datenschutzerklärung der OpenStreetMap Foundation</a>.</p>
+<h2>Meldungen und Anmeldung</h2>
+<p><b>Derzeit ist die Seite in Entwicklung: Meldungen werden nicht verschickt, und eine Anmeldung ist nicht möglich.</b></p>
+<h2>Kontakt per E-Mail</h2>
+<p>E-Mails an diese Adresse empfängt für mich die IONOS SE, Elgendorfer Str. 57, 56410 Montabaur. Schreibst du mir, nutze ich deine Angaben nur, um zu antworten, und lösche sie, sobald sie nicht mehr gebraucht werden (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h2>Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. <b>Einer Verarbeitung auf Grundlage berechtigter Interessen kannst du jederzeit widersprechen</b>, wenn sich Gründe aus deiner besonderen Situation ergeben. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel an deinem Wohnort.</p>
+<p><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="./">Zur Karte</a></p>
+</div></section>
+<script>
+// Adresse erst beim Antippen zusammensetzen, damit sie nicht im Quelltext steht.
+document.querySelectorAll(".mail").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); location.href = "mail" + "to:" + a.dataset.u + String.fromCharCode(64) + a.dataset.d;
+}));
+</script>
+</body></html>
