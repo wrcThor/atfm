@@ -160,6 +160,8 @@ def main():
     )
     fountains.sort(key=lambda f: (f["k"], f.get("o", "~"), f["t"].get("name", "~"), f["id"]))
     out = {
+        "attribution": "© OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright",
+        "license": "ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "regions": regions,
         "fountains": fountains,
