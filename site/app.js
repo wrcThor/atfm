@@ -13,6 +13,7 @@ const Q = [
   {k:"fee", q:"Kostenlos?", o:[["no","Ja, kostenlos"],["yes","Nein, kostet"]]},
   {k:"drinking_water", q:"Ist es Trinkwasser?", o:[["yes","Ja"],["no","Nein"]]},
 ];
+const OWN = `<p class="note">Bitte melde nur, was du selbst vor Ort gesehen hast. Übernimm nichts aus anderen Karten oder Webseiten und schreib keine persönlichen Daten hinein – Meldungen sind öffentlich.</p>`;
 const GAPS = ["bottle","seasonal","wheelchair","fee"];
 const STATUS = [["ok","Funktioniert"],["broken","Ist defekt / kein Wasser"],["gone","Gibt es nicht mehr"]];
 const LABEL = {yes:"ja",no:"nein",limited:"eingeschränkt",conditional:"bedingt",summer:"nur im Sommer",customers:"nur Kunden",private:"privat",permissive:"geduldet"};
@@ -60,7 +61,7 @@ async function loadUser() {
 }
 function renderWho() {
   const u = store.get("atfm_user");
-  $("who").innerHTML = u ? `<span>${esc(u)}</span> <button class="link" id="logout">Abmelden</button>` : `<button class="link" id="login">Mit OSM anmelden</button>`;
+  $("who").innerHTML = u ? `<span>${esc(u)}</span> <button class="link" id="logout">Abmelden</button>` : `<button class="link" id="login" title="Mit OpenStreetMap-Konto anmelden">Anmelden</button>`;
 }
 document.addEventListener("click", e => {
   if (e.target.id === "login") login();
@@ -70,7 +71,7 @@ document.addEventListener("click", e => {
 // ---------- Senden ----------
 const xml = s => esc(s);
 async function sendNote(lat, lon, text) {
-  if (C.MODE !== "live") return {test: `Hinweis an OSM bei ${lat.toFixed(5)}, ${lon.toFixed(5)}:\n\n${text}`};
+  if (C.MODE !== "live") return {test: `Hinweis an OpenStreetMap bei ${lat.toFixed(5)}, ${lon.toFixed(5)}:\n\n${text}`};
   const r = await api("notes.json", {method:"POST", body:new URLSearchParams({lat, lon, text})});
   const n = await r.json();
   return {url: `${C.OSM}/note/${n.properties.id}`};
@@ -153,11 +154,12 @@ function openF(f) {
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
     <p><small><a href="${C.OSM}/${{n:"node",w:"way",r:"relation"}[f.id[0]]}/${f.id.slice(1)}">In OpenStreetMap ansehen</a></small></p>
     <form id="ask"><h3>Du warst dort? Ergänze, was du weißt</h3>
-    <fieldset><legend>Wie war es zuletzt?</legend><div class="chips">${STATUS.map(([v, t]) => `<label><input type="radio" name="status" value="${v}"><span>${t}</span></label>`).join("")}</div></fieldset>
+    <fieldset><legend>Wie ist es heute vor Ort?</legend><div class="chips">${STATUS.map(([v, t]) => `<label><input type="radio" name="status" value="${v}"><span>${t}</span></label>`).join("")}</div></fieldset>
     ${ask}
     <fieldset><legend>Sonst noch etwas? <small>(optional)</small></legend><textarea id="free" maxlength="1000" placeholder="z. B. Wasserhahn mit Druckknopf, Hundenapf vorhanden"></textarea></fieldset>
+    ${OWN}
     <p class="note">${logged && isNode ? `Angemeldet als <b>${esc(store.get("atfm_user"))}</b>: Deine Antworten werden direkt in OpenStreetMap eingetragen. Freitext und Störungen gehen als Hinweis an die Kartierenden.`
-      : `Ohne Anmeldung wird daraus ein öffentlicher Hinweis in OpenStreetMap, den Kartierende prüfen und übernehmen. ${C.CLIENT_ID ? `<button class="link" id="login" type="button">Mit OSM anmelden</button>, um direkt einzutragen.` : ""}`}</p>
+      : `Ohne Anmeldung wird daraus ein öffentlicher Hinweis in OpenStreetMap, den Kartierende prüfen und übernehmen. ${C.CLIENT_ID ? `<button class="link" id="login" type="button">Mit OpenStreetMap anmelden</button>, um direkt einzutragen.` : ""}`}</p>
     <p><button class="btn" type="submit">Absenden</button></p><div id="result"></div></form>`;
   $("ask").addEventListener("submit", e => { e.preventDefault(); submit(f); });
   map.setView([f.lat, f.lon], Math.max(map.getZoom(), 15));
@@ -167,6 +169,10 @@ async function submit(f) {
   const changes = {};
   for (const q of Q) { const v = fd.get(q.k); if (v && v !== f.t[q.k]) changes[q.k] = v; }
   if (!Object.keys(changes).length && !status && !free) { toast("Bitte wähle mindestens eine Antwort."); return; }
+  // "Funktioniert" allein ist kein Kartenfehler: Hinweise sollen Kartierenden etwas zu tun geben.
+  if (status === "ok" && !free && !Object.keys(changes).length && !(store.get("atfm_user") && f.id[0] === "n")) {
+    toast("Schön, dass er läuft! Ein Hinweis lohnt sich erst mit einer weiteren Angabe."); return;
+  }
   const btn = $("ask").querySelector("[type=submit]"); btn.disabled = true;
   const logged = !!store.get("atfm_user") && f.id[0] === "n";
   const out = [];
@@ -184,7 +190,7 @@ async function submit(f) {
       const ref = `${C.OSM}/${{n:"node",w:"way",r:"relation"}[f.id[0]]}/${f.id.slice(1)}`;
       out.push(await sendNote(f.lat, f.lon, `${f.t.name ? `Trinkbrunnen „${f.t.name}“${f.o ? " in " + f.o : ""}` : nameOf(f)} (${ref}):\n- ${lines.join("\n- ")}\n\nGemeldet über atfm.de ${C.HASHTAG}`));
     }
-    $("result").innerHTML = `<p><b>Danke!</b> ${C.MODE !== "live" ? "Testbetrieb – es wurde nichts an OSM gesendet. So sähe es aus:" : "Deine Angaben sind unterwegs."}</p>` +
+    $("result").innerHTML = `<p><b>Danke!</b> ${C.MODE !== "live" ? "Testbetrieb – es wurde nichts an OpenStreetMap gesendet. So sähe es aus:" : "Deine Angaben sind unterwegs."}</p>` +
       out.map(o => o.test ? `<pre>${esc(o.test)}</pre>` : `<p><a href="${esc(o.url)}">Ansehen in OpenStreetMap</a></p>`).join("");
     paint(f);
   } catch (err) {
@@ -200,6 +206,7 @@ function startNew() {
     <p>Tippe auf der Karte auf die Stelle, an der der Brunnen steht. Zoome dafür nah heran.</p>
     <form id="newF"><p id="pos" class="mut">Noch keine Stelle gewählt.</p>
     <fieldset><legend>Was weißt du darüber?</legend><textarea id="newT" maxlength="1000" placeholder="z. B. Trinkbrunnen am Spielplatz, Flaschen füllbar, läuft ganzjährig"></textarea></fieldset>
+    ${OWN}
     <p><button class="btn" type="submit">Melden</button></p><div id="result"></div></form>`;
   placing = {m: null};
   $("newF").addEventListener("submit", async e => {
