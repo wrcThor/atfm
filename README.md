@@ -1,9 +1,8 @@
 # atfm.de – Alle Trinkbrunnen für morgen
 
-Übersicht der Trinkbrunnen in Rheinland-Pfalz und Hessen, nach Kreisen gruppiert,
-mit einem einfachen Weg, fehlende Angaben zu melden. Meldungen gehen nach
-OpenStreetMap: ohne Anmeldung als öffentlicher Hinweis (Note), mit OSM-Konto als
-Änderung unter dem eigenen Namen (Hashtag `#atfm`).
+Übersicht der Trinkbrunnen in Rheinland-Pfalz und Hessen, nach Kreisen gruppiert. Sie zeigt,
+wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
+[MapComplete](https://mapcomplete.org/drinking_water.html). atfm.de selbst sendet nichts an OpenStreetMap.
 
 - `site/` – die statische Website (Leaflet, kein Server)
 - `build/fetch.py` – holt die Daten aus den täglichen Geofabrik-Auszügen (Python-Standardbibliothek und `osmium-tool`)
@@ -13,17 +12,13 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 
 ## Bearbeitungsstand (21.12.2026)
 
-- Online unter https://atfm.de (GitHub Pages, HTTPS). Die Seite läuft im **Testbetrieb**
-  (`MODE: "test"` in `site/config.js`): Meldungen werden nur angezeigt, nichts geht an OpenStreetMap.
+- Online unter https://atfm.de (GitHub Pages, HTTPS). Eigene Meldungen und die OSM-Anmeldung sind nach
+  Rückmeldungen aus dem Forum entfallen.
+- Als Lücke zählen `bottle`, `seasonal` und `fee`, weil MapComplete diese bei Trinkbrunnen abfragt.
 - Daten: 1.280 Brunnen in 63 Kreisen, nächtlich aus den Geofabrik-Auszügen. Sind sie
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
-- Offen vor dem Echtbetrieb:
-  1. Rückmeldungen der Community abwarten, frühester Start 18.01.2027 (Anmeldung ist eingerichtet und getestet)
-  2. Eintrag in die [Liste der Organised-Editing-Aktivitäten](https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities),
-     zurückgestellt, bis das Forum bestätigt, dass er nötig ist
-  3. Datenschutzerklärung um den Abschnitt zu Meldungen und Anmeldung ergänzen
-  4. Senden gegen den Testserver von OpenStreetMap prüfen, dann den Entwicklungshinweis entfernen
-- Mehrere Änderungen einer Person im selben Kreis landen in einem gemeinsamen Änderungssatz.
+- Offen: weitere Rückmeldungen im Forum abwarten, Projektseite im Wiki an den Umbau anpassen,
+  über den Entwicklungshinweis entscheiden.
 - Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
   Veröffentlichen aus den Repository-Secrets ein, sie stehen nicht im Git-Verlauf.
 - Schrift und Leaflet liegen in `site/vendor/`; von Dritten lädt die Seite nur die Kartenkacheln.
@@ -35,10 +30,7 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 
 - **Lesen, automatisch: erlaubt.** Die Daten stehen unter der ODbL und kommen aus den täglichen
   Auszügen von Geofabrik, nicht aus der Bearbeitungs-API oder von öffentlichen Overpass-Servern.
-- **Schreiben, automatisch: machen wir nicht.** Automatische Änderungen brauchen vorher Dokumentation
-  und Zustimmung der Community ([Regeln](https://wiki.openstreetmap.org/wiki/Automated_Edits_code_of_conduct)),
-  automatisch erzeugte Hinweise sind [unerwünscht](https://wiki.openstreetmap.org/wiki/Notes).
-  Jede Meldung sendet deshalb ein Mensch einzeln ab; es gibt kein Sammelkonto und keinen Bot.
+- **Schreiben: macht atfm.de nicht.** Bearbeitet wird in MapComplete, mit eigenem OSM-Konto.
 - **Kartenkacheln** von tile.openstreetmap.org nach der
   [Nutzungsrichtlinie](https://operations.osmfoundation.org/policies/tiles/): Quellenangabe auf der Karte,
   kein Vorabladen, Referer wird mitgesendet. Es gibt keine Verfügbarkeitsgarantie.
