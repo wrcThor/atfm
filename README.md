@@ -19,14 +19,17 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
 - Offen vor dem Echtbetrieb:
   1. Rückmeldungen der Community abwarten, frühester Start 18.01.2027 (Anmeldung ist eingerichtet und getestet)
-  2. Projektseite im OpenStreetMap-Wiki anlegen und das Vorhaben im deutschen Community-Forum
-     vorstellen, mindestens zwei Wochen vor dem Start (Organised Editing Guidelines)
+  2. Eintrag in die [Liste der Organised-Editing-Aktivitäten](https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities),
+     zurückgestellt, bis das Forum bestätigt, dass er nötig ist
   3. Datenschutzerklärung um den Abschnitt zu Meldungen und Anmeldung ergänzen
   4. Senden gegen den Testserver von OpenStreetMap prüfen, dann den Entwicklungshinweis entfernen
 - Mehrere Änderungen einer Person im selben Kreis landen in einem gemeinsamen Änderungssatz.
 - Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
   Veröffentlichen aus den Repository-Secrets ein, sie stehen nicht im Git-Verlauf.
 - Schrift und Leaflet liegen in `site/vendor/`; von Dritten lädt die Seite nur die Kartenkacheln.
+
+- Abstimmung mit der Community: [Vorstellung im Forum](https://community.openstreetmap.org/t/151803),
+  [Projektseite im Wiki](https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities/atfm.de)
 
 ## Regeln und Lizenzen (geprüft am 21.12.2026)
 

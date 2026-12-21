@@ -89,7 +89,7 @@ async function changeset(f, comment, fresh) {
 }
 async function sendTags(f, changes, fresh) {
   const id = f.id.slice(1);
-  const comment = "Trinkbrunnen-Angaben ergänzt über atfm.de " + C.HASHTAG;
+  const comment = `Trinkbrunnen-Angaben ergänzt über atfm.de ${C.HASHTAG} ${C.WIKI}`;
   if (C.MODE !== "live") return {test: `Änderungssatz „${comment}“\nnode ${id}:\n` + Object.entries(changes).map(([k, v]) => `  ${k}=${v}`).join("\n")};
   const cs = await changeset(f, comment, fresh);
   const node = (await (await api(`node/${id}.json`)).json()).elements[0];
