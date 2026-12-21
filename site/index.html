@@ -1,23 +1,22 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alle Trinkbrunnen für morgen</title>
-<meta name="description" content="Alle öffentlichen Trinkbrunnen in Rheinland-Pfalz und Hessen auf einer Karte, nach Kreisen sortiert. Ergänze fehlende Angaben – sie fließen in OpenStreetMap ein.">
+<meta name="description" content="Alle öffentlichen Trinkbrunnen in Rheinland-Pfalz und Hessen auf einer Karte, nach Kreisen sortiert. Finde heraus, wo Angaben fehlen, und ergänze sie in OpenStreetMap.">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<!-- Beim Echtbetrieb (MODE "live") entfernen -->
-<div id="dev" role="note"><b>Diese Seite ist noch in Entwicklung und ohne Funktion.</b> Du kannst dich umsehen, aber noch nichts melden: Eingaben werden weder gespeichert noch verschickt.</div>
+<div id="dev" role="note"><b>Diese Seite ist noch in Entwicklung.</b> Karte und Übersicht kannst du schon nutzen.</div>
 <header>
   <div class="wrap">
     <a class="brand" href="#">atfm<span>.de</span></a>
-    <nav><a href="#mitmachen">Mitmachen</a><a href="#regionen">Regionen</a><span id="who"></span></nav>
+    <nav><a href="#mitmachen">Mitmachen</a><a href="#regionen">Regionen</a></nav>
   </div>
 </header>
 <section class="hero">
   <div class="wrap">
     <div class="herotext">
       <h1>Alle Trinkbrunnen für morgen</h1>
-      <p class="lead">Jeder öffentliche Trinkbrunnen in Rheinland-Pfalz und Hessen, aus OpenStreetMap. Bei vielen fehlt, ob man Flaschen füllen kann oder ob sie im Winter laufen. Du weißt es? Trag es ein – deine Angabe hilft OpenStreetMap und damit vielen Karten und Apps.</p>
+      <p class="lead">Jeder öffentliche Trinkbrunnen in Rheinland-Pfalz und Hessen, aus OpenStreetMap. Bei vielen fehlt, ob man Flaschen füllen kann oder ob sie im Winter laufen. Hier siehst du, wo Angaben fehlen. Ergänzen kannst du sie mit MapComplete direkt in OpenStreetMap, das hilft auch vielen anderen Karten und Apps.</p>
       <p class="pilot"><b>Pilot für Rheinland-Pfalz und Hessen.</b> Weitere Bundesländer sind geplant.</p>
       <div class="figs" id="figs"></div>
     </div>
@@ -33,28 +32,26 @@
       <h2>So hilfst du mit</h2>
       <ol class="steps">
         <li><b>Brunnen antippen.</b> Auf der Karte oder in der Liste deines Kreises.</li>
-        <li><b>Fragen beantworten.</b> Flaschen füllbar? Im Winter abgestellt? Ein Tipp genügt.</li>
-        <li><b>Absenden.</b> Ohne Anmeldung wird daraus ein Hinweis in OpenStreetMap, den Kartierende übernehmen. Mit deinem OpenStreetMap-Konto trägst du die Angabe selbst ein – unter deinem Namen.</li>
+        <li><b>MapComplete öffnen.</b> Der Knopf am Brunnen führt dich direkt zur richtigen Stelle.</li>
+        <li><b>Fragen beantworten.</b> Flaschen füllbar? Im Winter abgestellt? Kostenlos? Du trägst es mit deinem eigenen OpenStreetMap-Konto ein.</li>
       </ol>
     </div>
     <div>
       <h2>Warum OpenStreetMap?</h2>
       <p>OpenStreetMap ist die freie Weltkarte, die von Menschen wie dir gepflegt wird. Was dort eingetragen ist, können Fahrrad-Navis, Wander-Apps und diese Seite nutzen.</p>
-      <p>Diese Seite liest die Daten in der Regel einmal pro Nacht neu ein, aus den frei angebotenen <a href="https://download.geofabrik.de/">Auszügen der Geofabrik</a>. In die andere Richtung läuft nichts automatisch: Jede Meldung an OpenStreetMap schickt ein Mensch selbst ab.</p>
-      <p>Neuen Brunnen entdeckt? <button class="link" id="newBtn">Brunnen melden</button></p>
+      <p>Diese Seite liest die Daten in der Regel einmal pro Nacht neu ein, aus den frei angebotenen <a href="https://download.geofabrik.de/">Auszügen der Geofabrik</a>. atfm.de selbst sendet nichts an OpenStreetMap.</p>
+      <p>Neuen Brunnen entdeckt? <button class="link" data-new>In MapComplete eintragen</button></p>
     </div>
   </div>
 </section>
 <section id="regionen" class="wrap">
   <div class="glass">
   <h2>Brunnen nach Regionen</h2>
-  <p class="mut">Der Balken zeigt, wie vollständig die Angaben im Kreis sind: Flaschen, Winterbetrieb, Rollstuhl, Kosten.</p>
+  <p class="mut">Der Balken zeigt, wie vollständig die Angaben im Kreis sind: Flaschen, Winterbetrieb, Kosten.</p>
   <div id="regions"></div>
   </div>
 </section>
-<footer><div class="wrap"><p class="legal"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>Karten- und Brunnendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, verfügbar unter der <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a> · <a href="https://www.openstreetmap.org/fixthemap">Kartenfehler melden</a> · <span id="stamp"></span><br>Hintergrundfoto: <a href="https://commons.wikimedia.org/w/index.php?curid=29803978">„Water drop impact on a water-surface (2)“</a> von Davide Restivo, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.de">CC BY-SA 2.0</a>. Verkleinert und beschnitten; die bearbeitete Fassung steht unter derselben Lizenz.<br>OpenStreetMap ist eine Marke der OpenStreetMap Foundation. atfm.de ist ein unabhängiges Projekt und wird von der Foundation weder betrieben noch unterstützt.</div></footer>
-<div id="toast" role="status"></div>
-<script src="config.js"></script>
+<footer><div class="wrap"><p class="legal"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>Karten- und Brunnendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, verfügbar unter der <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a> · <a href="https://www.openstreetmap.org/fixthemap">Kartenfehler melden</a> · <span id="stamp"></span><br>Hintergrundfoto: <a href="https://commons.wikimedia.org/w/index.php?curid=29803978">„Water drop impact on a water-surface (2)“</a> von Davide Restivo, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.de">CC BY-SA 2.0</a>. Verkleinert und beschnitten; die bearbeitete Fassung steht unter derselben Lizenz.<br>OpenStreetMap ist eine Marke der OpenStreetMap Foundation. atfm.de ist ein unabhängiges Projekt und wird von der Foundation weder betrieben noch unterstützt. Auch MapComplete ist ein eigenständiges Projekt.</div></footer>
 <script src="vendor/leaflet/leaflet.min.js"></script>
 <script src="app.js"></script>
 </body></html>
