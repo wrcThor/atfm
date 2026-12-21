@@ -66,3 +66,4 @@ footer{color:#fff;background:rgba(8,30,70,.6);padding:20px 0;margin-top:40px;fon
 @media(max-width:480px){header nav{gap:12px;font-size:15px}header .wrap{gap:10px;flex-wrap:nowrap}}
 .legal{margin:0 0 10px;font-size:16px;font-weight:600}.at{width:.95em;height:.95em;vertical-align:-.12em;margin:0 1px}
 .glass>h1{font-size:clamp(28px,7vw,44px);margin:16px 0 12px;overflow-wrap:anywhere}
+.pilot{display:inline-block;margin:4px 0 14px;padding:6px 12px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:rgba(8,30,70,.45)}

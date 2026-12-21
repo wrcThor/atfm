@@ -9,6 +9,8 @@ OpenStreetMap: ohne Anmeldung als öffentlicher Hinweis (Note), mit OSM-Konto al
 - `build/fetch.py` – holt die Daten aus den täglichen Geofabrik-Auszügen (Python-Standardbibliothek und `osmium-tool`)
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
+Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weitere folgen.
+
 ## Bearbeitungsstand (21.12.2026)
 
 - Online unter https://atfm.de (GitHub Pages, HTTPS). Die Seite läuft im **Testbetrieb**
