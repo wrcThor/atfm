@@ -19,8 +19,10 @@ OpenStreetMap: ohne Anmeldung als öffentlicher Hinweis (Note), mit OSM-Konto al
   1. Anwendung auf openstreetmap.org registrieren (OAuth 2) und `CLIENT_ID` eintragen, Anmeldung testen
   2. Projektseite im OpenStreetMap-Wiki anlegen und das Vorhaben im deutschen Community-Forum
      vorstellen, mindestens zwei Wochen vor dem Start (Organised Editing Guidelines)
-  3. Mehrere Änderungen einer Person in einem Änderungssatz sammeln statt einer pro Brunnen
-  4. Impressum, Datenschutzerklärung und Kontaktadresse
+  3. Impressum, Datenschutzerklärung und Kontaktadresse
+  4. Senden gegen den Testserver von OpenStreetMap prüfen, dann den Entwicklungshinweis entfernen
+- Mehrere Änderungen einer Person im selben Kreis landen in einem gemeinsamen Änderungssatz.
+- Schrift und Leaflet liegen in `site/vendor/`; von Dritten lädt die Seite nur die Kartenkacheln.
 
 ## Regeln und Lizenzen (geprüft am 21.12.2026)
 
@@ -40,6 +42,11 @@ OpenStreetMap: ohne Anmeldung als öffentlicher Hinweis (Note), mit OSM-Konto al
 `site/data/fountains.json` ist eine aus OpenStreetMap abgeleitete Datenbank:
 © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright),
 [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+### Schrift und Software
+
+[Overpass](https://github.com/RedHatOfficial/Overpass) (SIL Open Font License 1.1) und
+[Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause), Lizenztexte in `site/vendor/`.
 
 ### Foto
 

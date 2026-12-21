@@ -65,7 +65,7 @@ function renderWho() {
 }
 document.addEventListener("click", e => {
   if (e.target.id === "login") login();
-  if (e.target.id === "logout") { store.set("atfm_token", null); store.set("atfm_user", null); renderWho(); if (sel) openF(sel); }
+  if (e.target.id === "logout") { store.set("atfm_token", null); store.set("atfm_user", null); store.set("atfm_cs", null); renderWho(); if (sel) openF(sel); }
 });
 
 // ---------- Senden ----------
@@ -76,22 +76,34 @@ async function sendNote(lat, lon, text) {
   const n = await r.json();
   return {url: `${C.OSM}/note/${n.properties.id}`};
 }
-async function sendTags(f, changes) {
+// Mehrere Aenderungen im selben Kreis landen in einem Aenderungssatz. Er bleibt offen und wird
+// weiterverwendet; OpenStreetMap schliesst ihn nach einer Stunde ohne Aenderung von selbst.
+async function changeset(f, comment, fresh) {
+  const c = JSON.parse(store.get("atfm_cs") || "null");
+  if (!fresh && c && c.k === f.k && Date.now() - c.t < 50 * 60e3) return c.id;
+  if (c) await api(`changeset/${c.id}/close`, {method:"PUT"}).catch(() => {});
+  const id = await (await api("changeset/create", {method:"PUT", headers:{"Content-Type":"text/xml"},
+    body:`<osm><changeset><tag k="comment" v="${xml(comment)}"/><tag k="created_by" v="atfm.de"/><tag k="hashtags" v="${xml(C.HASHTAG)}"/><tag k="source" v="survey"/></changeset></osm>`})).text();
+  store.set("atfm_cs", JSON.stringify({id, k: f.k, t: Date.now()}));
+  return id;
+}
+async function sendTags(f, changes, fresh) {
   const id = f.id.slice(1);
   const comment = "Trinkbrunnen-Angaben ergänzt über atfm.de " + C.HASHTAG;
   if (C.MODE !== "live") return {test: `Änderungssatz „${comment}“\nnode ${id}:\n` + Object.entries(changes).map(([k, v]) => `  ${k}=${v}`).join("\n")};
-  const cs = await (await api("changeset/create", {method:"PUT", headers:{"Content-Type":"text/xml"},
-    body:`<osm><changeset><tag k="comment" v="${xml(comment)}"/><tag k="created_by" v="atfm.de"/><tag k="hashtags" v="${xml(C.HASHTAG)}"/><tag k="source" v="survey"/></changeset></osm>`})).text();
+  const cs = await changeset(f, comment, fresh);
+  const node = (await (await api(`node/${id}.json`)).json()).elements[0];
+  const tags = {...node.tags, ...changes};
+  const body = `<osm><node id="${id}" version="${node.version}" changeset="${cs}" lat="${node.lat}" lon="${node.lon}">` +
+    Object.entries(tags).map(([k, v]) => `<tag k="${xml(k)}" v="${xml(v)}"/>`).join("") + `</node></osm>`;
   try {
-    const node = (await (await api(`node/${id}.json`)).json()).elements[0];
-    const tags = {...node.tags, ...changes};
-    const body = `<osm><node id="${id}" version="${node.version}" changeset="${cs}" lat="${node.lat}" lon="${node.lon}">` +
-      Object.entries(tags).map(([k, v]) => `<tag k="${xml(k)}" v="${xml(v)}"/>`).join("") + `</node></osm>`;
     await api(`node/${id}`, {method:"PUT", headers:{"Content-Type":"text/xml"}, body});
-    Object.assign(f.t, changes);
-  } finally {
-    await api(`changeset/${cs}/close`, {method:"PUT"}).catch(() => {});
+  } catch (err) {
+    if (!fresh && /^409 .*changeset.*closed/is.test(err.message)) return sendTags(f, changes, true);
+    throw err;
   }
+  store.set("atfm_cs", JSON.stringify({id: cs, k: f.k, t: Date.now()}));
+  Object.assign(f.t, changes);
   return {url: `${C.OSM}/changeset/${cs}`};
 }
 

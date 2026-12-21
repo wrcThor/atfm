@@ -2,10 +2,11 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alle Trinkbrunnen für morgen</title>
 <meta name="description" content="Alle öffentlichen Trinkbrunnen in Rheinland-Pfalz und Hessen auf einer Karte, nach Kreisen sortiert. Ergänze fehlende Angaben – sie fließen in OpenStreetMap ein.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
+<!-- Beim Echtbetrieb (MODE "live") entfernen -->
+<div id="dev" role="note"><b>Diese Seite ist noch in Entwicklung und ohne Funktion.</b> Du kannst dich umsehen, aber noch nichts melden: Eingaben werden weder gespeichert noch verschickt.</div>
 <header>
   <div class="wrap">
     <a class="brand" href="#">atfm<span>.de</span></a>
@@ -53,6 +54,6 @@
 <footer><div class="wrap">Karten- und Brunnendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, verfügbar unter der <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a> · <a href="https://www.openstreetmap.org/fixthemap">Kartenfehler melden</a> · <span id="stamp"></span><br>Hintergrundfoto: <a href="https://commons.wikimedia.org/w/index.php?curid=29803978">„Water drop impact on a water-surface (2)“</a> von Davide Restivo, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.de">CC BY-SA 2.0</a>. Verkleinert und beschnitten; die bearbeitete Fassung steht unter derselben Lizenz.<br>OpenStreetMap ist eine Marke der OpenStreetMap Foundation. atfm.de ist ein unabhängiges Projekt und wird von der Foundation weder betrieben noch unterstützt.</div></footer>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="vendor/leaflet/leaflet.min.js"></script>
 <script src="app.js"></script>
 </body></html>
