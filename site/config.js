@@ -7,6 +7,6 @@ window.ATFM = {
   API: "https://api.openstreetmap.org",
   // OAuth2-Anwendung auf openstreetmap.org registrieren (Einstellungen -> OAuth 2 Anwendungen),
   // Redirect-URI = Adresse der Seite (z. B. https://atfm.de/), Rechte: write_api, write_notes, read_prefs.
-  CLIENT_ID: "",
+  CLIENT_ID: "l9qsQzvgZOaN0rHLYYmtPxufAU0VK3yoQHBG_PgTgzY",
   HASHTAG: "#atfm",
 };
