@@ -16,7 +16,7 @@ OpenStreetMap: ohne Anmeldung als öffentlicher Hinweis (Note), mit OSM-Konto al
 - Daten: 1.280 Brunnen in 63 Kreisen, nächtlich aus den Geofabrik-Auszügen. Sind sie
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
 - Offen vor dem Echtbetrieb:
-  1. Anmeldung mit OpenStreetMap-Konto testen (Anwendung ist registriert, `CLIENT_ID` eingetragen)
+  1. Rückmeldungen der Community abwarten, frühester Start 18.01.2027 (Anmeldung ist eingerichtet und getestet)
   2. Projektseite im OpenStreetMap-Wiki anlegen und das Vorhaben im deutschen Community-Forum
      vorstellen, mindestens zwei Wochen vor dem Start (Organised Editing Guidelines)
   3. Datenschutzerklärung um den Abschnitt zu Meldungen und Anmeldung ergänzen
