@@ -49,7 +49,6 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0
 .note{background:var(--sea);border-radius:6px;padding:10px 12px;font-size:14px}
 footer{color:#fff;background:rgba(8,30,70,.6);padding:20px 0;margin-top:40px;font-size:14px}
 .leaflet-container{font:inherit}
-#dev{background:#ffd84d;color:#13242e;text-align:center;padding:10px 16px;font-size:15px;line-height:1.4}
 @media(max-width:480px){header nav{gap:12px;font-size:15px}header .wrap{gap:10px;flex-wrap:nowrap}}
 .legal{margin:0 0 10px;font-size:16px;font-weight:600}.at{width:.95em;height:.95em;vertical-align:-.12em;margin:0 1px}
 .glass>h1{font-size:clamp(28px,7vw,44px);margin:16px 0 12px;overflow-wrap:anywhere}

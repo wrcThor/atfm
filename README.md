@@ -17,8 +17,7 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 - Als Lücke zählen `bottle`, `seasonal` und `fee`, weil MapComplete diese bei Trinkbrunnen abfragt.
 - Daten: 1.280 Brunnen in 63 Kreisen, nächtlich aus den Geofabrik-Auszügen. Sind sie
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
-- Offen: weitere Rückmeldungen im Forum abwarten, Projektseite im Wiki an den Umbau anpassen,
-  über den Entwicklungshinweis entscheiden.
+- Offen: weitere Rückmeldungen im Forum abwarten, später Ausweitung auf weitere Bundesländer.
 - Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
   Veröffentlichen aus den Repository-Secrets ein, sie stehen nicht im Git-Verlauf.
 - Schrift und Leaflet liegen in `site/vendor/`; von Dritten lädt die Seite nur die Kartenkacheln.
