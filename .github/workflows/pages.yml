@@ -39,6 +39,12 @@ jobs:
             git commit -m "Daten: nächtliche Aktualisierung aus OSM"
             git push
           fi
+      - name: Name und Anschrift ins Impressum einsetzen
+        run: python build/legal.py
+        env:
+          IMPRINT_NAME: ${{ secrets.IMPRINT_NAME }}
+          IMPRINT_STREET: ${{ secrets.IMPRINT_STREET }}
+          IMPRINT_CITY: ${{ secrets.IMPRINT_CITY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

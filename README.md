@@ -19,9 +19,11 @@ OpenStreetMap: ohne Anmeldung als öffentlicher Hinweis (Note), mit OSM-Konto al
   1. Anwendung auf openstreetmap.org registrieren (OAuth 2) und `CLIENT_ID` eintragen, Anmeldung testen
   2. Projektseite im OpenStreetMap-Wiki anlegen und das Vorhaben im deutschen Community-Forum
      vorstellen, mindestens zwei Wochen vor dem Start (Organised Editing Guidelines)
-  3. Impressum, Datenschutzerklärung und Kontaktadresse
+  3. Datenschutzerklärung um den Abschnitt zu Meldungen und Anmeldung ergänzen
   4. Senden gegen den Testserver von OpenStreetMap prüfen, dann den Entwicklungshinweis entfernen
 - Mehrere Änderungen einer Person im selben Kreis landen in einem gemeinsamen Änderungssatz.
+- Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
+  Veröffentlichen aus den Repository-Secrets ein, sie stehen nicht im Git-Verlauf.
 - Schrift und Leaflet liegen in `site/vendor/`; von Dritten lädt die Seite nur die Kartenkacheln.
 
 ## Regeln und Lizenzen (geprüft am 21.12.2026)
