@@ -29,7 +29,8 @@ KEEP = {
     "seasonal", "drinking_water", "drinking_water:legal", "drinking_water:seasonal",
     "fountain", "natural", "man_made", "disused", "opening_hours", "check_date",
     "survey:date", "image", "wikimedia_commons", "addr:street", "addr:city",
-    "dog", "covered", "indoor", "level",
+    "dog", "covered", "indoor", "level", "access:conditional", "note", "charge",
+    "water_characteristic", "website", "wikipedia",
 }
 
 

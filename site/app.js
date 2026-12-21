@@ -6,12 +6,44 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => n.toLocaleString("de-DE");
 
-// Angezeigte Angaben. Als Luecke zaehlt nur, was MapComplete bei Trinkbrunnen auch abfragt.
-const Q = [["bottle","Flaschen füllbar"],["seasonal","Betrieb"],["fee","Kosten"],["wheelchair","Rollstuhl"],["drinking_water","Trinkwasser"]];
+// Als Luecke zaehlt nur, was MapComplete bei Trinkbrunnen auch abfragt.
 const GAPS = ["bottle","seasonal","fee"];
-const LABEL = {yes:"ja",no:"nein",limited:"eingeschränkt",conditional:"bedingt",summer:"nur im Sommer",customers:"nur Kunden",private:"privat",permissive:"geduldet"};
-const show = (k, v) => k === "seasonal" ? (v === "no" ? "ganzjährig" : "nur saisonal") : k === "fee" ? (v === "no" ? "kostenlos" : v === "yes" ? "kostet" : v) : (LABEL[v] || v);
-const known = f => GAPS.filter(k => f.t[k]).length;
+const LABEL = {
+  _: {yes:"ja", no:"nein", limited:"eingeschränkt", unknown:"unklar"},
+  wheelchair: {bad:"schlecht"},
+  fee: {no:"kostenlos", yes:"kostet"},
+  drinking_water: {conditional:"nur bedingt", untreated:"unbehandelt", mineral:"Mineralwasser", "yes;seasonal":"ja, saisonal"},
+  access: {customers:"nur für Kunden", private:"privat", permissive:"geduldet", permit:"nur mit Berechtigung", no:"nicht öffentlich"},
+  dog: {yes:"ja", designated:"ja, eigener Napf oder Trinkstelle"},
+  fountain: {bubbler:"Trinkstrahl", drinking:"Trinkbrunnen", bottle_refill:"Flaschenfüller", water_tap:"Wasserhahn", nozzle:"Düse"},
+  natural: {spring:"Quelle", hot_spring:"Thermalquelle"},
+  man_made: {water_tap:"Wasserhahn", water_well:"Grundwasserbrunnen", drinking_fountain:"Trinkbrunnen", spring_box:"gefasste Quelle"},
+};
+const winterOff = f => /\bno\s*@\s*\(?\s*winter/i.test(f.t["access:conditional"] || "");
+const show = (k, v) => k === "seasonal" ? (v === "no" ? "ganzjährig" : "nur saisonal") : (LABEL[k]?.[v] || LABEL._[v] || v);
+const has = (f, k) => !!f.t[k] || (k === "seasonal" && winterOff(f));
+const known = f => GAPS.filter(k => has(f, k)).length;
+const art = f => [...new Set(["fountain","natural","man_made"].map(k => LABEL[k][f.t[k]]).filter(Boolean))].join(", ");
+
+// Warnung ganz oben, wenn OpenStreetMap das Wasser nicht als Trinkwasser fuehrt
+function warning(f) {
+  const d = f.t.drinking_water, l = f.t["drinking_water:legal"];
+  if (d === "no") return "Kein Trinkwasser";
+  if (l === "no") return "Nicht amtlich als Trinkwasser ausgewiesen";
+  if (d === "untreated") return "Unbehandeltes Wasser";
+  if (d === "conditional") return "Nur bedingt Trinkwasser";
+  return "";
+}
+// Nur Links zu http(s) und zu Wikimedia Commons; Fotos werden verlinkt, nicht eingebunden (Bildrechte)
+function links(f) {
+  const out = [], t = f.t, wiki = /^([a-z-]{2,12}):(.+)$/.exec(t.wikipedia || "");
+  const add = (l, u) => out.push(`<a href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`);
+  if (/^https?:\/\/\S+$/.test(t.website || "")) add("Website", t.website);
+  if (wiki) add("Wikipedia", `https://${wiki[1]}.wikipedia.org/wiki/${encodeURIComponent(wiki[2].replace(/ /g, "_"))}`);
+  if (/^(File|Category):/.test(t.wikimedia_commons || "")) add("Fotos", `https://commons.wikimedia.org/wiki/${encodeURIComponent(t.wikimedia_commons.replace(/ /g, "_"))}`);
+  else if (/^https:\/\/commons\.wikimedia\.org\/\S+$/.test(t.image || "")) add("Foto", t.image);
+  return out.join(" · ");
+}
 
 let D, map, layer, markers = {}, sel = null;
 // Reste der frueheren Test-Anmeldung aus dem Browser entfernen
@@ -66,18 +98,32 @@ function panelRegion(id) {
 }
 function openF(f) {
   sel = f;
-  const r = region(f.k), miss = GAPS.filter(k => !f.t[k]);
+  const r = region(f.k), miss = GAPS.filter(k => !has(f, k));
   // Nicht oeffentliche Brunnen zeigt MapComplete nicht an
   const inMc = !["private","permissive"].includes(f.t.access);
-  const rows = [["Kreis", esc(r?.name)]];
-  for (const [k, l] of Q) if (f.t[k] || GAPS.includes(k)) rows.push([l, f.t[k] ? esc(show(k, f.t[k])) : `<span class="miss">unbekannt</span>`]);
+  const t = f.t, rows = [["Kreis", esc(r?.name)]], warn = warning(f), more = links(f);
+  const row = (l, v) => { if (v) rows.push([l, esc(v)]); };
+  const gap = (l, v) => rows.push([l, v ? esc(v) : `<span class="miss">unbekannt</span>`]);
+  row("Art", art(f));
+  gap("Flaschen füllbar", t.bottle && show("bottle", t.bottle));
+  gap("Betrieb", winterOff(f) ? "im Winter gesperrt" : t.seasonal && show("seasonal", t.seasonal));
+  gap("Kosten", t.fee && show("fee", t.fee) + (t.charge ? ` (${t.charge})` : ""));
+  if (t.access !== "yes") row("Zugang", t.access && show("access", t.access));
+  if (t.indoor === "yes") row("Lage", "im Gebäude" + (t.level === "0" ? ", Erdgeschoss" : t.level ? `, Etage ${t.level}` : ""));
+  row("Rollstuhl", t.wheelchair && show("wheelchair", t.wheelchair));
+  if (!warn) row("Trinkwasser", t.drinking_water && show("drinking_water", t.drinking_water));
+  if (t.water_characteristic === "mineral") row("Wasser", "Mineralwasser");
+  row("Für Hunde", t.dog && show("dog", t.dog));
   if (f.t.operator) rows.push(["Betreiber", esc(f.t.operator)]);
   if (f.t.opening_hours) rows.push(["Öffnungszeiten", esc(f.t.opening_hours)]);
   if (f.t.check_date) rows.push(["Zuletzt geprüft", esc(f.t.check_date)]);
   $("panel").innerHTML = `<button class="back" data-go="k-${esc(f.k)}">← ${esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
+    ${warn ? `<p class="warn">⚠ ${warn}</p>` : ""}
     ${f.t.description ? `<p>${esc(f.t.description)}</p>` : ""}
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
+    ${t.note ? `<p class="osmnote">„${esc(t.note)}“<br><small>Hinweis aus OpenStreetMap, möglicherweise veraltet</small></p>` : ""}
+    ${more ? `<p>${more}</p>` : ""}
     ${inMc ? `<p><a class="btn" href="${esc(mc(f.lat, f.lon, 18, typ(f)))}" target="_blank" rel="noopener">${miss.length ? "In MapComplete ergänzen" : "In MapComplete ansehen"}</a></p>
     <p class="note">MapComplete ist eine freie Webseite zum Bearbeiten von OpenStreetMap. Zum Eintragen brauchst du ein kostenloses OpenStreetMap-Konto. Trag bitte nur ein, was du selbst vor Ort gesehen hast. Hier erscheint es meist nach ein bis zwei Tagen.</p>` : ""}
     <p><small><a href="${OSM}/${typ(f)}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a></small></p>`;
@@ -91,7 +137,7 @@ document.addEventListener("click", e => {
 
 // ---------- Karte ----------
 function style(f) {
-  const full = known(f) === GAPS.length, seas = f.t.seasonal && f.t.seasonal !== "no";
+  const full = known(f) === GAPS.length, seas = winterOff(f) || (f.t.seasonal && f.t.seasonal !== "no");
   const c = seas ? "#a8551b" : "#d6127e";
   return {radius: f === sel ? 10 : 6, color: f === sel ? "#13242e" : c, weight: f === sel ? 3 : 2, fillColor: c, fillOpacity: full ? 0.9 : 0.15};
 }
