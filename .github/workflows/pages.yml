@@ -26,7 +26,9 @@ jobs:
           python-version: "3.12"
       - name: Brunnendaten aus OpenStreetMap holen
         if: github.event_name != 'push'
-        run: python build/fetch.py
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          python build/fetch.py
       - name: Geänderte Daten committen
         if: github.event_name != 'push'
         run: |

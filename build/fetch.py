@@ -1,35 +1,27 @@
 #!/usr/bin/env python3
-"""Holt alle Trinkbrunnen in Rheinland-Pfalz und Hessen aus OSM (Overpass)
+"""Holt alle Trinkbrunnen in Rheinland-Pfalz und Hessen aus OpenStreetMap
 und schreibt sie, nach Bundesland und Kreis gruppiert, nach site/data/fountains.json.
 
-Aufruf: python3 fetch.py [ausgabe.json]
-Gedacht fuer einen naechtlichen Lauf (z. B. GitHub Actions).
+Quelle sind die taeglichen Geofabrik-Auszuege (keine Overpass-API: die oeffentlichen
+Server sind oft ueberlastet und nicht fuer automatische Abrufe gedacht).
+Braucht das Programm "osmium" (Paket osmium-tool).
+
+Aufruf: fetch.py [Zieldatei]   Umgebungsvariable PBF_DIR: Ordner fuer die Auszuege
 """
 import json
+import os
+import subprocess
 import sys
+import tempfile
 import time
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "site" / "data" / "fountains.json"
-ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+EXTRACTS = ["rheinland-pfalz", "hessen"]
+URL = "https://download.geofabrik.de/europe/germany/{}-latest.osm.pbf"
 STATES = {"06": "Hessen", "07": "Rheinland-Pfalz"}
-
-QUERY = """[out:json][timeout:600];
-area["ISO3166-2"~"^DE-(RP|HE)$"]["admin_level"="4"]->.st;
-rel(area.st)["boundary"="administrative"]["admin_level"="6"];
-map_to_area->.kreise;
-foreach.kreise->.k(
-  .k out tags;
-  nwr["amenity"="drinking_water"](area.k);
-  out tags center;
-);"""
-
-PLACES = """[out:json][timeout:300];
-area["ISO3166-2"~"^DE-(RP|HE)$"]["admin_level"="4"]->.st;
-node["place"~"^(city|town|village|suburb|quarter|hamlet)$"]["name"](area.st);
-out qt;"""
+PLACES = {"city", "town", "village", "suburb", "quarter", "hamlet"}
 
 # Tags, die die Seite anzeigt oder abfragt; der Rest bleibt in OSM.
 KEEP = {
@@ -41,48 +33,109 @@ KEEP = {
 }
 
 
-def overpass(query):
-    data = urllib.parse.urlencode({"data": query}).encode()
-    last = None
-    for url in ENDPOINTS:
-        for attempt in range(3):
-            try:
-                req = urllib.request.Request(url, data=data, headers={"User-Agent": "atfm-build/0.1"})
-                with urllib.request.urlopen(req, timeout=660) as r:
-                    return json.load(r)
-            except Exception as e:  # naechster Versuch / naechster Server
-                last = f"{url}: {e}"
-                time.sleep(60)
-    raise SystemExit(f"Overpass nicht erreichbar: {last}")
+def download(name, folder):
+    dest = folder / f"{name}.osm.pbf"
+    if dest.exists():
+        return dest
+    part = dest.with_suffix(".part")
+    for attempt in range(5):
+        try:
+            req = urllib.request.Request(URL.format(name), headers={"User-Agent": "atfm-build/0.2"})
+            with urllib.request.urlopen(req, timeout=120) as r, open(part, "wb") as f:
+                size = int(r.headers.get("Content-Length", 0))
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+            if size and part.stat().st_size != size:
+                raise OSError(f"unvollstaendig: {part.stat().st_size} von {size} Bytes")
+            part.rename(dest)
+            return dest
+        except OSError as e:
+            print(f"{name}, Versuch {attempt + 1}: {e}", file=sys.stderr)
+            if attempt < 4:
+                time.sleep(60 * 2 ** attempt)
+    raise SystemExit(f"Geofabrik-Auszug {name} nicht ladbar")
+
+
+def features(name, folder):
+    """Trinkbrunnen, Orte und Kreisgrenzen eines Auszugs als GeoJSON-Objekte."""
+    pbf = download(name, folder)
+    small = folder / f"{name}-filtered.osm.pbf"
+    seq = folder / f"{name}.geojsonseq"
+    subprocess.run(["osmium", "tags-filter", str(pbf), "nwr/amenity=drinking_water",
+                    "n/place=" + ",".join(sorted(PLACES)), "r/admin_level=6",
+                    "-o", str(small), "--overwrite"], check=True)
+    subprocess.run(["osmium", "export", str(small), "-f", "geojsonseq", "-x", "print_record_separator=false",
+                    "-a", "type,id", "-o", str(seq), "--overwrite"], check=True)
+    with open(seq, encoding="utf-8") as f:
+        for line in f:
+            yield json.loads(line)
+
+
+def points(coords):
+    if isinstance(coords[0], (int, float)):
+        yield coords
+    else:
+        for c in coords:
+            yield from points(c)
+
+
+def bbox(geom):
+    xs, ys = zip(*((p[0], p[1]) for p in points(geom["coordinates"])))
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def inside(x, y, geom):
+    """Punkt in (Multi-)Polygon, gerade/ungerade ueber alle Ringe (Loecher zaehlen mit)."""
+    polys = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+    hit = False
+    for poly in polys:
+        for ring in poly:
+            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+                if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+                    hit = not hit
+    return hit
+
+
+def load(folder):
+    kreise, shapes, raw, places = {}, {}, {}, {}
+    for name in EXTRACTS:
+        for ft in features(name, folder):
+            p, g = ft["properties"], ft["geometry"]
+            rs = p.get("de:regionalschluessel", "")
+            if g["type"] in ("Polygon", "MultiPolygon") and p.get("admin_level") == "6" \
+                    and p.get("boundary") == "administrative" and rs[:2] in STATES:
+                kreise[rs[:5]] = {"id": rs[:5], "name": p.get("name", rs[:5]), "state": STATES[rs[:2]]}
+                shapes[rs[:5]] = (bbox(g), g)
+            if p.get("amenity") == "drinking_water":
+                x1, y1, x2, y2 = bbox(g)
+                raw[f"{p['@type'][0]}{p['@id']}"] = ((x1 + x2) / 2, (y1 + y2) / 2, p)
+            if g["type"] == "Point" and p.get("place") in PLACES and p.get("name"):
+                places[p["@id"]] = (g["coordinates"][1], g["coordinates"][0], p["name"])
+    fountains = []
+    for key, (x, y, p) in raw.items():
+        k = next((k for k, ((x1, y1, x2, y2), g) in shapes.items()
+                  if x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g)), None)
+        if k:
+            fountains.append({"id": key, "lat": round(y, 6), "lon": round(x, 6), "k": k,
+                              "t": {t: v for t, v in p.items() if t in KEEP}})
+    return kreise, fountains, list(places.values())
+
+
+def check(kreise, fountains):
+    """Bricht ab, statt auffaellig unvollstaendige Daten zu veroeffentlichen."""
+    if not OUT.exists():
+        return
+    old = json.loads(OUT.read_text(encoding="utf-8"))
+    if len(kreise) < len(old["regions"]) or len(fountains) < 0.9 * len(old["fountains"]):
+        raise SystemExit(f"Daten wirken unvollstaendig: {len(fountains)} Brunnen in {len(kreise)} Kreisen, "
+                         f"bisher {len(old['fountains'])} in {len(old['regions'])}")
 
 
 def main():
-    elements = overpass(QUERY)["elements"]
-    kreise, seen, fountains = {}, set(), []
-    cur = None
-    for el in elements:
-        if el["type"] == "area":
-            rs = el["tags"].get("de:regionalschluessel", "")
-            cur = None
-            if rs[:2] in STATES:
-                cur = rs[:5]
-                kreise[cur] = {"id": cur, "name": el["tags"].get("name", cur), "state": STATES[rs[:2]]}
-            continue
-        if cur is None:
-            continue
-        key = f"{el['type'][0]}{el['id']}"
-        if key in seen:
-            continue
-        seen.add(key)
-        lat = el.get("lat", el.get("center", {}).get("lat"))
-        lon = el.get("lon", el.get("center", {}).get("lon"))
-        if lat is None:
-            continue
-        tags = {k: v for k, v in el.get("tags", {}).items() if k in KEEP}
-        fountains.append({"id": key, "lat": round(lat, 6), "lon": round(lon, 6), "k": cur, "t": tags})
-
-    time.sleep(5)
-    places = [(p["lat"], p["lon"], p["tags"]["name"]) for p in overpass(PLACES)["elements"]]
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(os.environ.get("PBF_DIR") or tmp)
+        kreise, fountains, places = load(folder)
+    check(kreise, fountains)
     grid = {}
     for p in places:
         grid.setdefault((int(p[0] * 20), int(p[1] * 20)), []).append(p)

@@ -6,7 +6,7 @@ OpenStreetMap: ohne Anmeldung als öffentlicher Hinweis (Note), mit OSM-Konto al
 Änderung unter dem eigenen Namen (Hashtag `#atfm`).
 
 - `site/` – die statische Website (Leaflet, kein Server)
-- `build/fetch.py` – holt die Daten per Overpass (nur Python-Standardbibliothek)
+- `build/fetch.py` – holt die Daten aus den täglichen Geofabrik-Auszügen (Python-Standardbibliothek und `osmium-tool`)
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
 Kartendaten © OpenStreetMap-Mitwirkende, ODbL.
