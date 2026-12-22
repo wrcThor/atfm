@@ -14,7 +14,7 @@ class FountainApp extends Application.AppBase {
         return [_field, new FountainDelegate(_field as FountainField)];
     }
 
-    // Einstellungen am Geraet: Aktivitaetsmenue > Datenfelder > Trinkbrunnen
+    // Einstellungen am Geraet: Einstellungen der Datenseite (Zahnrad) > Connect IQ-Datenfelder > Trinkbrunnen
     function getSettingsView() {
         return [new SettingsMenu(), new SettingsMenuDelegate()];
     }
