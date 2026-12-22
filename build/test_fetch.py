@@ -137,6 +137,14 @@ class Fetch(unittest.TestCase):
         self.run_fetch()
         self.assertEqual(self.downloads(), 0)
 
+    def test_missing_cemeteries_do_not_block_daily_changes(self):
+        for name in LAENDER:
+            (self.stand / f"{name}-friedhoefe.osm.pbf").unlink()
+            (self.geo / name / f"{name}-latest.osm.pbf").unlink()   # Gesamtdownload klappt nicht
+        self.day("hessen", 101, self.xml("create", 2900))
+        self.assertIn("Friedhoefe fehlen", self.run_fetch())
+        self.assertIn("n2900", self.ids())
+
     def test_deleted_node_way_relation(self):
         self.day("rheinland-pfalz", 101, self.xml("delete", 1010) + self.xml("delete", 1001, kind="way")
                  + self.xml("delete", 1001, kind="relation"))
