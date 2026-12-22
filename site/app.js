@@ -15,23 +15,30 @@ const LABEL = {
   drinking_water: {conditional:"nur bedingt", untreated:"unbehandelt", mineral:"Mineralwasser", "yes;seasonal":"ja, saisonal"},
   access: {customers:"nur für Kunden", private:"privat", permissive:"geduldet", permit:"nur mit Berechtigung", no:"nicht öffentlich"},
   dog: {yes:"ja", designated:"ja, eigener Napf oder Trinkstelle"},
-  fountain: {bubbler:"Trinkstrahl", drinking:"Trinkbrunnen", bottle_refill:"Flaschenfüller", water_tap:"Wasserhahn", nozzle:"Düse"},
+  fountain: {bubbler:"Trinkstrahl", drinking:"Trinkbrunnen", bottle_refill:"Flaschenfüller", water_tap:"Wasserhahn", tap:"Wasserhahn", nozzle:"Düse"},
   natural: {spring:"Quelle", hot_spring:"Thermalquelle"},
   man_made: {water_tap:"Wasserhahn", water_well:"Grundwasserbrunnen", drinking_fountain:"Trinkbrunnen", spring_box:"gefasste Quelle"},
 };
-const winterOff = f => /\bno\s*@\s*\(?\s*winter/i.test(f.t["access:conditional"] || "");
-const show = (k, v) => k === "seasonal" ? (v === "no" ? "ganzjährig" : "nur saisonal") : (LABEL[k]?.[v] || LABEL._[v] || v);
-const has = (f, k) => !!f.t[k] || (k === "seasonal" && winterOff(f));
+// Winterpause, die nicht unter seasonal steht. Gleiche Regel wie winter_off in garmin/tools/build_fountains.py
+const winterOff = f => /\bno\s*@\s*\(?\s*winter/i.test(f.t["access:conditional"] || "")
+  || /\bwinter off|\bNov-Mar off|^(Apr|May)-Oct\b/i.test(f.t.opening_hours || "")
+  || f.t["drinking_water:seasonal"] === "yes" || /seasonal/.test(f.t.drinking_water || "");
+const show = (k, v) => k === "seasonal" ? (v === "no" ? "in Betrieb" : "meist abgestellt") : (LABEL[k]?.[v] || LABEL._[v] || v);
+// Einen Flaschenfueller fragt MapComplete nicht nach bottle
+const has = (f, k) => !!f.t[k] || (k === "seasonal" && winterOff(f)) || (k === "bottle" && f.t.fountain === "bottle_refill");
 const known = f => GAPS.filter(k => has(f, k)).length;
 const art = f => [...new Set(["fountain","natural","man_made"].map(k => LABEL[k][f.t[k]]).filter(Boolean))].join(", ");
 
-// Warnung ganz oben, wenn OpenStreetMap das Wasser nicht als Trinkwasser fuehrt
+// Warnung ganz oben, wenn OpenStreetMap das Wasser nicht als Trinkwasser fuehrt oder der Brunnen defekt ist
 function warning(f) {
   const d = f.t.drinking_water, l = f.t["drinking_water:legal"];
   if (d === "no") return "In OpenStreetMap als „kein Trinkwasser“ eingetragen";
   if (l === "no") return "Laut OpenStreetMap nicht amtlich als Trinkwasser ausgewiesen";
   if (d === "untreated") return "In OpenStreetMap als „unbehandelt“ eingetragen";
   if (d === "conditional") return "In OpenStreetMap als „nur bedingt Trinkwasser“ eingetragen";
+  if (f.x) return "Laut einem Hinweis in OpenStreetMap möglicherweise kein Trinkwasser";
+  if (f.t.disused === "yes" || f.t.opening_hours === "closed" || /^(broken|closed|out_of_order|non-operational)$/.test(f.t.operational_status || ""))
+    return "Laut OpenStreetMap zurzeit außer Betrieb";
   return "";
 }
 // Nur Links zu http(s) und zu Wikimedia Commons; Fotos werden verlinkt, nicht eingebunden (Bildrechte)
@@ -54,11 +61,12 @@ const mc = (lat, lon, z, id) => `${MC}?z=${z}&lat=${lat.toFixed(5)}&lon=${lon.to
 
 // ---------- Darstellung ----------
 const region = id => D.regions.find(r => r.id === id);
-const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
+const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.t.drinking_water === "no" ? "Brunnen" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
+const sign = f => warning(f) ? "⚠ " : "";
 function pct(list) { return list.length ? Math.round(100 * list.reduce((s, f) => s + known(f), 0) / (list.length * GAPS.length)) : 0; }
 
 function renderFigs() {
-  const all = D.fountains, gapsB = all.filter(f => !f.t.bottle).length, done = all.filter(f => known(f) === GAPS.length).length;
+  const all = D.fountains, gapsB = all.filter(f => !has(f, "bottle")).length, done = all.filter(f => known(f) === GAPS.length).length;
   $("figs").innerHTML = [
     [fmt(all.length), "Trinkbrunnen"],
     [fmt(D.regions.filter(r => r.n).length), "Kreise und Städte"],
@@ -81,7 +89,7 @@ function panelHome() {
   sel = null;
   const worst = D.regions.filter(r => r.n >= 5).map(r => ({r, p: pct(D.fountains.filter(f => f.k === r.id))})).sort((a, b) => a.p - b.p).slice(0, 5);
   $("panel").innerHTML = `<h2 style="margin-top:0">Brunnen antippen, Lücken finden</h2>
-    <p>Pink umrandete Punkte haben Lücken. Volle Punkte sind vollständig beschrieben, braune laufen nur im Sommer.</p>
+    <p>Bei hohlen Punkten fehlen noch Angaben zu Flaschen, Winterbetrieb oder Kosten. Braune sind im Winter meist abgestellt. Bei grauen gibt es eine Warnung, zum Beispiel „kein Trinkwasser“.</p>
     <h3>Hier fehlt am meisten</h3><div>${worst.map(({r, p}) => `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${esc(r.name)}</span><small>${p} %</small><span class="bar"><i style="width:${p}%"></i></span></a>`).join("")}</div>
     <p class="mut">Ein Brunnen fehlt ganz? <button class="link" data-new>In MapComplete eintragen</button></p>`;
 }
@@ -89,10 +97,11 @@ function panelRegion(id) {
   const r = region(id); if (!r) return panelHome();
   sel = null;
   const fs = D.fountains.filter(f => f.k === id);
-  $("panel").innerHTML = `<button class="back" data-go="">← Übersicht</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
+  $("panel").innerHTML = `<button class="back" data-go="start">← Übersicht</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
     <p class="mut">${fs.length} Brunnen · ${pct(fs)} % der Angaben vorhanden</p>
     <ul class="list">${fs.map(f => { const g = GAPS.length - known(f);
-      return `<li><button data-f="${esc(f.id)}">${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
+      return `<li><button data-f="${esc(f.id)}">${sign(f)}${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
+  $("panel").scrollTop = 0;
   const b = L.latLngBounds(fs.map(f => [f.lat, f.lon]));
   if (b.isValid()) map.fitBounds(b, {padding:[30, 30], maxZoom:14});
 }
@@ -105,8 +114,8 @@ function openF(f) {
   const row = (l, v) => { if (v) rows.push([l, esc(v)]); };
   const gap = (l, v) => rows.push([l, v ? esc(v) : `<span class="miss">unbekannt</span>`]);
   row("Art", art(f));
-  gap("Flaschen füllbar", t.bottle && show("bottle", t.bottle));
-  gap("Betrieb", winterOff(f) ? "im Winter gesperrt" : t.seasonal && show("seasonal", t.seasonal));
+  gap("Flaschen füllbar", t.bottle ? show("bottle", t.bottle) : has(f, "bottle") && "ja");
+  gap("Im Winter", winterOff(f) ? "abgestellt" : t.seasonal && show("seasonal", t.seasonal));
   gap("Kosten", t.fee && show("fee", t.fee) + (t.charge ? ` (${t.charge})` : ""));
   if (t.access !== "yes") row("Zugang", t.access && show("access", t.access));
   if (t.indoor === "yes") row("Lage", "im Gebäude" + (t.level === "0" ? ", Erdgeschoss" : t.level ? `, Etage ${t.level}` : ""));
@@ -129,41 +138,72 @@ function openF(f) {
     <p><small><a href="${OSM}/${typ(f)}" target="_blank" rel="noopener">In OpenStreetMap ansehen</a></small></p>`;
   map.setView([f.lat, f.lon], Math.max(map.getZoom(), 15));
 }
+// Auf dem Handy liegt das Panel unter der Karte und kann ausserhalb des Bildschirms sein
+function reveal() {
+  const y = $("panel").querySelector("h2").getBoundingClientRect().top;
+  if (y < 0 || y > innerHeight * 0.75) $("map").scrollIntoView();
+}
 document.addEventListener("click", e => {
+  if (e.target.closest("[data-reload]")) location.reload();
   if (e.target.closest("[data-new]") && map) { const c = map.getCenter(); open(mc(c.lat, c.lng, Math.max(map.getZoom(), 12)), "_blank", "noopener"); }
-  const go = e.target.closest("[data-go]"); if (go) { location.hash = go.dataset.go; if (!go.dataset.go) panelHome(); }
+  const go = e.target.closest("[data-go]"); if (go) location.hash = go.dataset.go;
+  // Bereits offener Kreis: Der Hash aendert sich nicht, deshalb selbst anzeigen
+  const a = e.target.closest('a[href^="#k-"]'); if (a && a.hash === location.hash) route();
   const fb = e.target.closest("[data-f]"); if (fb) location.hash = fb.dataset.f;
 });
 
 // ---------- Karte ----------
 function style(f) {
   const full = known(f) === GAPS.length, seas = winterOff(f) || (f.t.seasonal && f.t.seasonal !== "no");
-  const c = seas ? "#a8551b" : "#d6127e";
+  const c = warning(f) ? "#6b7280" : seas ? "#a8551b" : "#d6127e";
   return {radius: f === sel ? 10 : 6, color: f === sel ? "#13242e" : c, weight: f === sel ? 3 : 2, fillColor: c, fillOpacity: full ? 0.9 : 0.15};
 }
 function paint(f) { markers[f.id]?.setStyle(style(f)); }
 function initMap() {
-  map = L.map("map", {preferCanvas: true}).setView([50.1, 8.3], 8);
+  // Mausrad erst nach einem Klick in die Karte, sonst bleibt man beim Scrollen haengen
+  map = L.map("map", {preferCanvas: true, scrollWheelZoom: false, minZoom: 6}).setView([50.1, 8.3], 8);
+  map.getContainer().addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+  map.on("click", e => {
+    map.scrollWheelZoom.enable();
+    // Naechster Brunnen in Fingerbreite; nicht e.containerPoint, das setzt Leaflet auf den getroffenen Punkt
+    const p = map.mouseEventToContainerPoint(e.originalEvent);
+    let best = null, d = L.Browser.mobile ? 16 : 9;
+    for (const f of D.fountains) {
+      const x = map.latLngToContainerPoint([f.lat, f.lon]).distanceTo(p);
+      if (x < d) { d = x; best = f; }
+    }
+    if (best) location.hash = best.id;
+  });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   layer = L.layerGroup().addTo(map);
   for (const f of D.fountains) {
-    markers[f.id] = L.circleMarker([f.lat, f.lon], style(f)).bindTooltip(esc(nameOf(f))).on("click", () => { location.hash = f.id; }).addTo(layer);
+    markers[f.id] = L.circleMarker([f.lat, f.lon], style(f)).bindTooltip(sign(f) + esc(nameOf(f))).addTo(layer);
   }
 }
 
 // ---------- Routing ueber #k-<kreis> und #<osm-id> ----------
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
+  let h = "";
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch {}   // z. B. "#%"
+  if (h === "mitmachen" || h === "regionen") return;
   const prev = sel; sel = null; if (prev) paint(prev);
   if (h.startsWith("k-")) { panelRegion(h.slice(2)); document.getElementById("map").scrollIntoView({behavior:"smooth"}); }
-  else if (/^[nwr]\d+$/.test(h)) { const f = D.fountains.find(x => x.id === h); if (f) { openF(f); paint(f); } else panelHome(); }
-  else if (h !== "mitmachen" && h !== "regionen") panelHome();
+  else if (/^[nwr]\d+$/.test(h)) { const f = D.fountains.find(x => x.id === h); if (f) { openF(f); paint(f); reveal(); } else panelHome(); }
+  else panelHome();
 }
 
 (async () => {
   $("panel").textContent = "Brunnen werden geladen …";
-  D = await (await fetch("data/fountains.json")).json();
-  renderFigs(); renderRegions(); initMap(); route();
+  try {
+    const r = await fetch("data/fountains.json");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    D = await r.json();
+  } catch (e) {
+    console.error(e);
+    $("panel").innerHTML = `<p class="warn">Die Brunnendaten konnten nicht geladen werden.</p><p><button class="link" data-reload>Noch einmal versuchen</button></p>`;
+    return;
+  }
+  renderFigs(); renderRegions(); initMap(); panelHome(); route();
   addEventListener("hashchange", route);
 })();
 }

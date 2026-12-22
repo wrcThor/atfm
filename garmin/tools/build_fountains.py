@@ -6,12 +6,14 @@ Filterregeln (abgestimmt am 2026-12-20):
     - drinking_water=no
     - drinking_water:legal=no
     - Name enthält "Gießwasser"
-    - disused=yes
+    - disused=yes oder operational_status kaputt/geschlossen
+    - Freitext deutet auf "kein Trinkwasser" (Kennzeichen "x" aus build/fetch.py)
   Behalten mit Markierung:
     - Quellen (natural=spring/hot_spring)      -> Flag SPRING
-    - saisonal (seasonal != "" und != "no")     -> Flag SEASONAL
+    - im Winter abgestellt (siehe winter_off, gleiche Regel wie in site/app.js) -> Flag SEASONAL
   Behalten, nur informativ markiert:
-    - eingeschränkter Zugang (access=private/no/customers) -> Flag RESTRICTED
+    - eingeschränkter Zugang (access=private/no/customers/permit) -> Flag RESTRICTED
+    - Wasser nur bedingt trinkbar oder unbehandelt                -> Flag RESTRICTED
     - kostenpflichtig (fee=yes)                            -> Flag FEE
   Nahe Duplikate (<20 m) bleiben erhalten.
 
@@ -35,6 +37,7 @@ Aufruf: python3 build_fountains.py [fountains.json] [ausgabeordner]
 import csv
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -53,6 +56,19 @@ def g(row, key):
     return (row.get(key) or "").strip()
 
 
+WINTER = re.compile(r"\bno\s*@\s*\(?\s*winter", re.I)
+WINTER_HOURS = re.compile(r"\bwinter off|\bNov-Mar off|^(Apr|May)-Oct\b", re.I)
+
+
+def winter_off(row):
+    """Im Winter abgestellt? Gleiche Regel wie winterOff und seasonal in site/app.js."""
+    return bool(g(row, "seasonal").lower() not in ("", "no")
+                or WINTER.search(g(row, "access:conditional"))
+                or WINTER_HOURS.search(g(row, "opening_hours"))
+                or g(row, "drinking_water:seasonal") == "yes"
+                or "seasonal" in g(row, "drinking_water"))
+
+
 def exclusion_reason(row):
     if g(row, "drinking_water").lower() == "no":
         return "drinking_water=no"
@@ -62,6 +78,10 @@ def exclusion_reason(row):
         return "Name Gießwasser"
     if g(row, "disused").lower() == "yes":
         return "disused=yes"
+    if g(row, "operational_status").lower() in ("broken", "closed", "out_of_order", "non-operational"):
+        return "außer Betrieb"
+    if row.get("x"):
+        return "Hinweis auf kein Trinkwasser"
     return None
 
 
@@ -69,9 +89,11 @@ def flags_for(row):
     f = 0
     if g(row, "natural") in ("spring", "hot_spring"):
         f |= F_SPRING
-    if g(row, "seasonal").lower() not in ("", "no"):
+    if winter_off(row):
         f |= F_SEASONAL
-    if g(row, "access").lower() in ("private", "no", "customers"):
+    if g(row, "access").lower() in ("private", "no", "customers", "permit"):
+        f |= F_RESTRICTED
+    if g(row, "drinking_water") in ("conditional", "untreated"):
         f |= F_RESTRICTED
     if g(row, "fee").lower() == "yes":
         f |= F_FEE
@@ -84,7 +106,7 @@ def short_name(row, flags):
     if not name:
         if flags & F_SPRING:
             name = "Quelle"
-        elif g(row, "man_made") == "water_tap":
+        elif "water_tap" in (g(row, "man_made"), g(row, "fountain")):
             name = "Wasserhahn"
         else:
             name = "Brunnen"
@@ -95,7 +117,8 @@ def short_name(row, flags):
 
 
 YESNO = {"yes": "ja", "no": "nein", "limited": "eingeschränkt", "customers": "nur Kunden",
-         "private": "privat", "permissive": "geduldet", "conditional": "bedingt"}
+         "private": "privat", "permissive": "geduldet", "conditional": "bedingt",
+         "permit": "nur mit Berechtigung", "bad": "schlecht"}
 
 
 def details(row):
@@ -112,9 +135,17 @@ def details(row):
         v = g(row, key).lower()
         return YESNO.get(v, v)
 
-    add("Flaschen füllen", yn("bottle"))
+    # Hinweise zum Wasser zuerst: Was unten nicht mehr passt, zeigt der Edge nicht an
+    add("Achtung", {"conditional": "nur bedingt trinkbar", "untreated": "Wasser unbehandelt"}
+        .get(g(row, "drinking_water"), ""), ask=False)
+    if re.search(r"Heilwasser|therapeutic", g(row, "description"), re.I):
+        add("Achtung", "Heilwasser, Höchstmenge beachten")
+    level = g(row, "level")
+    add("Lage", ", ".join((["im Gebäude"] if g(row, "indoor") == "yes" else [])
+                          + ([f"Etage {level}"] if level not in ("", "0") else [])), ask=False)
+    add("Flaschen füllen", yn("bottle") or ("ja" if g(row, "fountain") == "bottle_refill" else ""))
     s = g(row, "seasonal").lower()
-    add("Im Winter", "" if not s else "in Betrieb" if s == "no" else "abgestellt")
+    add("Im Winter", "abgestellt" if winter_off(row) else "in Betrieb" if s == "no" else "")
     f = yn("fee")
     add("Kosten", {"ja": "kostet", "nein": "kostenlos"}.get(f, f))
     add("Rollstuhl", yn("wheelchair"))
@@ -161,7 +192,7 @@ def write_tile_table(keys, path):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    rows = [{**f["t"], "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
+    rows = [{**f["t"], "x": f.get("x"), "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
             for f in json.loads(SRC.read_text(encoding="utf-8"))["fountains"]]
     kept, excluded = [], []
     for row in rows:

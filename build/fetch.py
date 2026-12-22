@@ -55,8 +55,13 @@ KEEP = {
     "fountain", "natural", "man_made", "disused", "opening_hours", "check_date",
     "survey:date", "image", "wikimedia_commons", "addr:street", "addr:city",
     "dog", "covered", "indoor", "level", "access:conditional", "note", "charge",
-    "water_characteristic", "website", "wikipedia",
+    "water_characteristic", "website", "wikipedia", "operational_status",
 }
+
+# Freitexte, die auf ungeeignetes Wasser hindeuten. Der Brunnen bekommt dann das Kennzeichen "x",
+# das Website und Garmin-Skript auswerten. Richtig behoben ist es erst, wenn es in OSM als Tag steht.
+DOUBT = re.compile(r"gie(ß|ss)wasser|kein\s+trinkwasser|nicht\s+trinkbar|not for drinking|not drinkable|keimbelast", re.I)
+DOUBT_TAGS = ("name", "description", "description:de", "note", "note:de", "fixme", "inscription")
 
 
 class NeedFull(Exception):
@@ -114,6 +119,17 @@ def read_state(path):
     return int(seq[1]), ts[1]
 
 
+def selftest(tmp):
+    """Bricht ab, wenn osmium die Loeschungen der Geofabrik ignoriert (Fehler in 1.17 bis 1.19.0).
+
+    Die Geofabrik nennt beim Loeschen die alte Versionsnummer; sonst blieben geloeschte Brunnen stehen."""
+    old, change = tmp / "alt.opl", tmp / "neu.opl"
+    old.write_text("n1 v1 dV t2020-01-01T00:00:00Z Tamenity=drinking_water x8 y50\n", encoding="utf-8")
+    change.write_text("n1 v1 dD t2020-01-01T00:00:00Z\n", encoding="utf-8")
+    if osmium("apply-changes", old, change, "-f", "opl").strip():
+        raise SystemExit("Dieses osmium ignoriert Loeschungen. Bitte osmium-tool 1.16 oder ab 1.19.1 verwenden.")
+
+
 def full(name, work, tmp):
     """Gesamtdownload eines Bundeslands; behaelt davon nur Brunnen, Orte und Kreisgrenzen."""
     pbf = tmp / f"{name}.osm.pbf"
@@ -124,7 +140,17 @@ def full(name, work, tmp):
             "timestamp": osmium("fileinfo", "-g", head + "timestamp", pbf).strip(),
             "full": dt.date.today().isoformat()}
     osmium("tags-filter", pbf, *POINTS, "-o", work / f"{name}-punkte.osm.pbf", "--overwrite")
-    osmium("tags-filter", pbf, *BORDERS, "-o", work / f"{name}-grenzen.osm.pbf", "--overwrite")
+    # Fehlt ein Kreis (kaputte Grenze in OSM), bleiben die bisherigen Grenzen
+    old, fresh = work / f"{name}-grenzen.osm.pbf", tmp / f"{name}-grenzen.osm.pbf"
+    osmium("tags-filter", pbf, *BORDERS, "-o", fresh, "--overwrite")
+    try:
+        lost = districts(old, tmp) - districts(fresh, tmp)
+    except subprocess.CalledProcessError:   # noch keine alten Grenzen oder unlesbar
+        lost = set()
+    if lost:
+        warn(f"{name}: Kreisgrenze fehlt oder ist kaputt ({', '.join(sorted(lost))}), die bisherigen Grenzen bleiben")
+    else:
+        shutil.copyfile(fresh, old)
     print(f"{name}: Gesamtdownload, {pbf.stat().st_size / 1e6:.0f} MB, Stand {info['timestamp']}", flush=True)
     pbf.unlink()
     return info
@@ -139,6 +165,8 @@ def update(name, info, work, tmp):
     if not curl(f"{url}/state.txt", tmp / "state.txt"):
         raise Offline(f"{name}: state.txt nicht gefunden")
     last, _ = read_state(tmp / "state.txt")
+    if last < info["seq"] and age_days(info["timestamp"]) > MAX_LAG:
+        raise NeedFull(f"{name}: Nummerierung beginnt neu ({last} statt {info['seq']})")
     points, days, start = work / f"{name}-punkte.osm.pbf", [], info["seq"]
     for n in range(start + 1, last + 1):
         part = f"{url}/{n // 1000000:03d}/{n // 1000 % 1000:03d}/{n % 1000:03d}"
@@ -172,14 +200,16 @@ def refresh(work, tmp):
     except (OSError, ValueError):
         state = {}
     force, new, offline = os.environ.get("VOLL") == "1", {}, 0
+    if force:
+        state = {}   # Aenderungen gar nicht erst anwenden, sie koennen selbst das Problem sein
     for name in EXTRACTS:
         info, reason, usable = state.get(name), "", True
         if not info or not all((work / f"{name}-{x}.osm.pbf").exists() for x in ("punkte", "grenzen")):
-            info, reason, usable = None, "kein Zwischenstand", False
+            info, reason, usable = None, "angefordert" if force else "kein Zwischenstand", False
         else:
             age = (dt.date.today() - dt.date.fromisoformat(info["full"])).days
-            if force or age >= MAX_AGE:
-                reason = "angefordert" if force else f"letzter ist {age} Tage alt"
+            if age >= MAX_AGE:
+                reason = f"letzter ist {age} Tage alt"
             try:
                 info = update(name, info, work, tmp)
                 if age >= 30 and incomplete(work / f"{name}-punkte.osm.pbf", tmp):
@@ -246,29 +276,48 @@ def inside(x, y, geom):
     return hit
 
 
+def district(ft):
+    """Schluessel des Kreises, wenn das Objekt eine geschlossene Kreisgrenze ist, sonst None."""
+    p, rs = ft["properties"], ft["properties"].get("de:regionalschluessel", "")
+    if ft["geometry"]["type"] in ("Polygon", "MultiPolygon") and p.get("admin_level") == "6" \
+            and p.get("boundary") == "administrative" and rs[:2] in STATES:
+        return rs[:5]
+    return None
+
+
+def districts(pbf, tmp):
+    return {district(ft) for ft in export(pbf, tmp)} - {None}
+
+
 def load(work, tmp):
     kreise, shapes, raw, places = {}, {}, {}, {}
     for name in EXTRACTS:
         for ft in export(work / f"{name}-grenzen.osm.pbf", tmp) + export(work / f"{name}-punkte.osm.pbf", tmp):
             p, g = ft["properties"], ft["geometry"]
-            rs = p.get("de:regionalschluessel", "")
-            if g["type"] in ("Polygon", "MultiPolygon") and p.get("admin_level") == "6" \
-                    and p.get("boundary") == "administrative" and rs[:2] in STATES:
-                kreise[rs[:5]] = {"id": rs[:5], "name": p.get("name", rs[:5]), "state": STATES[rs[:2]]}
-                shapes[rs[:5]] = (bbox(g), g)
+            k = district(ft)
+            if k:
+                kreise[k] = {"id": k, "name": p.get("name", k), "state": STATES[k[:2]]}
+                shapes[k] = (bbox(g), g)
             if p.get("amenity") == "drinking_water":
                 x1, y1, x2, y2 = bbox(g)
                 raw[f"{p['@type'][0]}{p['@id']}"] = ((x1 + x2) / 2, (y1 + y2) / 2, p)
             if g["type"] == "Point" and p.get("place") in PLACES and p.get("name"):
                 places[p["@id"]] = (g["coordinates"][1], g["coordinates"][0], p["name"])
+
+    def locate(x, y):
+        return next((k for k, ((x1, y1, x2, y2), g) in shapes.items()
+                     if x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g)), None)
+
     fountains = []
     for key, (x, y, p) in raw.items():
-        k = next((k for k, ((x1, y1, x2, y2), g) in shapes.items()
-                  if x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g)), None)
+        k = locate(x, y)
         if k:
-            fountains.append({"id": key, "lat": round(y, 6), "lon": round(x, 6), "k": k,
-                              "t": {t: v for t, v in p.items() if t in KEEP}})
-    return kreise, fountains, list(places.values())
+            f = {"id": key, "lat": round(y, 6), "lon": round(x, 6), "k": k,
+                 "t": {t: v for t, v in p.items() if t in KEEP}}
+            if any(DOUBT.search(p.get(t, "")) for t in DOUBT_TAGS):
+                f["x"] = 1
+            fountains.append(f)
+    return kreise, fountains, [(*p, locate(p[1], p[0])) for p in places.values()]
 
 
 def check(kreise, fountains):
@@ -297,6 +346,7 @@ def main():
             shutil.copytree(STAND, work)
         else:
             work.mkdir()
+        selftest(tmp)
         try:
             stamp = refresh(work, tmp)
         except Offline as e:
@@ -309,19 +359,19 @@ def main():
 
 def write(kreise, fountains, places, stamp):
     check(kreise, fountains)
-    grid = {}
+    # Naechster Ort im selben Kreis
+    near = {}
     for p in places:
-        grid.setdefault((int(p[0] * 20), int(p[1] * 20)), []).append(p)
+        near.setdefault(p[3], []).append(p)
     for f in fountains:
-        gy, gx = int(f["lat"] * 20), int(f["lon"] * 20)
-        best, bd = None, 9e9
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                for p in grid.get((gy + dy, gx + dx), ()):
-                    d = (p[0] - f["lat"]) ** 2 + ((p[1] - f["lon"]) * 0.64) ** 2
-                    if d < bd:
-                        best, bd = p, d
-        if best:
+        def km(p):
+            return 111.2 * ((p[0] - f["lat"]) ** 2 + ((p[1] - f["lon"]) * 0.64) ** 2) ** 0.5
+        best = min(near.get(f["k"], ()), key=km, default=None)
+        # 4. Stelle 1 oder 2 = kreisfreie Stadt (Hessen, Rheinland-Pfalz): weit draussen lieber der
+        # Stadtname, z. B. Flughafen Frankfurt
+        if f["k"][3] in "12" and (not best or km(best) > 3):
+            f["o"] = kreise[f["k"]]["name"]
+        elif best:
             f["o"] = best[2]
 
     counts = {}
