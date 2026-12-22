@@ -112,11 +112,11 @@ Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
 | Einstellung | Auswahl | Voreinstellung |
 |---|---|---|
 | **Warnradius** | Aus, 200 m, 500 m, 1 km, 2 km | 1 km |
-| **Saisonale im Winter aus** | an oder aus | an |
+| **Saisonale im Winter** | an oder aus | aus |
 
 - **Welcher Warnradius?** 1 km passt fürs Rennrad, 500 m oder 200 m eher für die Stadt.
 - **„Aus“** schaltet den Ton und die blaue Farbe ab. Der nächste Brunnen wird weiter angezeigt.
-- **„Saisonale im Winter aus“** blendet von November bis März Brunnen aus, die dann meist abgestellt sind.
+- **„Saisonale im Winter“** gilt von November bis März. Bei „aus“ sind saisonale Brunnen ausgeblendet, weil sie dann meist abgestellt sind. Bei „an“ werden sie trotzdem angezeigt.
 
 ## Wenn etwas nicht klappt
 
