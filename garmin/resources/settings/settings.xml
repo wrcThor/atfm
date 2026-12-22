@@ -8,7 +8,7 @@
             <listEntry value="2000">@Strings.Alarm2000</listEntry>
         </settingConfig>
     </setting>
-    <setting propertyKey="@Properties.hideSeasonal" title="@Strings.SeasonalTitle">
+    <setting propertyKey="@Properties.showSeasonal" title="@Strings.SeasonalTitle">
         <settingConfig type="boolean"/>
     </setting>
 </settings>

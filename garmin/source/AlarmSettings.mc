@@ -2,11 +2,11 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Einstellungen: Warnradius und saisonale Brunnen im Winter ausblenden.
+// Einstellungen: Warnradius und saisonale Brunnen im Winter anzeigen.
 // Am Geraet: Aktivitaetsmenue > Datenfelder > Trinkbrunnen.
 module AlarmSettings {
     const KEY = "alarmDistance";
-    const KEY_SEASONAL = "hideSeasonal";
+    const KEY_SEASONAL = "showSeasonal";
     const DEFAULT_M = 1000;
     const VALUES = [0, 200, 500, 1000, 2000];
 
@@ -15,9 +15,9 @@ module AlarmSettings {
         return (v instanceof Number) ? v : DEFAULT_M;
     }
 
-    function hideSeasonal() as Boolean {
+    function showSeasonal() as Boolean {
         var v = Application.Properties.getValue(KEY_SEASONAL);
-        return (v instanceof Boolean) ? v : true;
+        return (v instanceof Boolean) ? v : false;
     }
 
     function label(m as Number) as String {
@@ -32,8 +32,8 @@ class SettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Trinkbrunnen"});
         addItem(new WatchUi.MenuItem("Warnradius", AlarmSettings.label(AlarmSettings.get()), :radius, null));
-        addItem(new WatchUi.ToggleMenuItem("Saisonale im Winter aus", "Nov. bis März",
-            :seasonal, AlarmSettings.hideSeasonal(), null));
+        addItem(new WatchUi.ToggleMenuItem("Saisonale im Winter", "Nov. bis März",
+            :seasonal, AlarmSettings.showSeasonal(), null));
     }
 }
 

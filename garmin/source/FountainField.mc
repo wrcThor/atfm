@@ -26,7 +26,7 @@ class FountainField extends WatchUi.DataField {
     private enum { MODE_MAIN, MODE_DETAIL, MODE_SAVED }
 
     private var _guide as FountainGuide = new FountainGuide();
-    private var _hideSeasonal as Boolean = true;
+    private var _showSeasonal as Boolean = false;
     private var _hasFix as Boolean = false;
     private var _ticks as Number = 0;
 
@@ -46,15 +46,15 @@ class FountainField extends WatchUi.DataField {
 
     function loadSettings() as Void {
         _guide.alarm.radius = AlarmSettings.get().toFloat();
-        _hideSeasonal = AlarmSettings.hideSeasonal();
+        _showSeasonal = AlarmSettings.showSeasonal();
         updateSeason();
     }
 
-    // Saisonale Brunnen von November bis Maerz ausblenden (falls eingestellt)
+    // Saisonale Brunnen von November bis Maerz ausblenden (ausser sie sind eingeschaltet)
     private function updateSeason() as Void {
         var m = Gregorian.info(Time.now(), Time.FORMAT_SHORT).month as Number;
         var winter = m >= 11 || m <= 3;
-        _guide.skipMask = (_hideSeasonal && winter) ? FountainFinder.F_SEASONAL : 0;
+        _guide.skipMask = (!_showSeasonal && winter) ? FountainFinder.F_SEASONAL : 0;
     }
 
     function compute(info as Activity.Info) as Void {
