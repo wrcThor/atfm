@@ -15,6 +15,7 @@ Filterregeln (abgestimmt am 2026-12-20):
     - eingeschränkter Zugang (access=private/no/customers/permit) -> Flag RESTRICTED
     - Wasser nur bedingt trinkbar oder unbehandelt                -> Flag RESTRICTED
     - kostenpflichtig (fee=yes)                            -> Flag FEE
+    - auf einem Friedhof (Kennzeichen "c" aus build/fetch.py) -> Flag CEMETERY
   Nahe Duplikate (<20 m) bleiben erhalten.
 
 Ausgabe (Standard: der Ordner garmin/):
@@ -49,7 +50,7 @@ TILE_DEG = 0.25
 NAME_MAX = 28
 DETAIL_MAX = 60
 
-F_SPRING, F_SEASONAL, F_RESTRICTED, F_FEE = 1, 2, 4, 8
+F_SPRING, F_SEASONAL, F_RESTRICTED, F_FEE, F_CEMETERY = 1, 2, 4, 8, 16
 
 
 def g(row, key):
@@ -97,6 +98,8 @@ def flags_for(row):
         f |= F_RESTRICTED
     if g(row, "fee").lower() == "yes":
         f |= F_FEE
+    if row.get("c"):
+        f |= F_CEMETERY
     return f
 
 
@@ -106,6 +109,8 @@ def short_name(row, flags):
     if not name:
         if flags & F_SPRING:
             name = "Quelle"
+        elif flags & F_CEMETERY:
+            name = "Friedhof"
         elif "water_tap" in (g(row, "man_made"), g(row, "fountain")):
             name = "Wasserhahn"
         else:
@@ -140,6 +145,12 @@ def details(row):
         .get(g(row, "drinking_water"), ""), ask=False)
     if re.search(r"Heilwasser|therapeutic", g(row, "description"), re.I):
         add("Achtung", "Heilwasser, Höchstmenge beachten")
+    if row.get("c"):
+        # Viele Haehne auf Friedhoefen sind nur zum Giessen da
+        if "yes" in (g(row, "drinking_water"), g(row, "drinking_water:legal")):
+            add("Lage", "auf einem Friedhof")
+        else:
+            add("Achtung", "Friedhof, Trinkbarkeit unbestätigt")
     level = g(row, "level")
     add("Lage", ", ".join((["im Gebäude"] if g(row, "indoor") == "yes" else [])
                           + ([f"Etage {level}"] if level not in ("", "0") else [])), ask=False)
@@ -192,7 +203,7 @@ def write_tile_table(keys, path):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    rows = [{**f["t"], "x": f.get("x"), "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
+    rows = [{**f["t"], "x": f.get("x"), "c": f.get("c"), "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
             for f in json.loads(SRC.read_text(encoding="utf-8"))["fountains"]]
     kept, excluded = [], []
     for row in rows:
@@ -265,7 +276,7 @@ def main():
     print(f"Eingelesen:     {len(rows)}")
     print(f"Ausgeschlossen: {len(excluded)}  {reasons}")
     print(f"Behalten:       {len(kept)}  (Quelle {cnt(F_SPRING)}, saisonal {cnt(F_SEASONAL)}, "
-          f"eingeschränkt {cnt(F_RESTRICTED)}, kostenpflichtig {cnt(F_FEE)})")
+          f"eingeschränkt {cnt(F_RESTRICTED)}, kostenpflichtig {cnt(F_FEE)}, Friedhof {cnt(F_CEMETERY)})")
     print(f"Kacheln:        {len(tiles)} à {TILE_DEG}°, größte Kachel {largest} Punkte")
     print(f"Ausgabe:        {OUT}")
 

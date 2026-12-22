@@ -11,12 +11,14 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 // Zeigt den naechsten Trinkbrunnen: Name, Entfernung, Richtungspfeil (Luftlinie).
-// Antippen: Angaben zum Brunnen. Nochmal antippen: als Ort speichern, damit der Edge
-// ueber "Navigation > Favoriten" dorthin navigieren kann (ein Datenfeld darf das nicht selbst starten).
+// Antippen: Angaben zum Brunnen und die Auswahl "Favorit" / "Navigation"; in kleinen Feldern nur die
+// Auswahl. Es zaehlt nur, ob links oder rechts getippt wird: Garmin dokumentiert nicht, ob sich die
+// Koordinaten auf das Feld oder den Bildschirm beziehen, und die Hoehe waere dann nicht eindeutig.
 class FountainField extends WatchUi.DataField {
     private const DETAIL_MS = 20000;  // Details schliessen sich von selbst
     private const SAVED_MS = 10000;
     private const TAP_GAP_MS = 700;   // Doppeltippen soll nicht versehentlich speichern
+    private const NEAR_COLOR = 0x0060D0; // dunkler als COLOR_BLUE, in der Sonne besser lesbar
     private const TEXT_FONTS = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
         Graphics.FONT_TINY, Graphics.FONT_XTINY];
     private const NUMBER_FONTS = [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT,
@@ -27,6 +29,7 @@ class FountainField extends WatchUi.DataField {
 
     private var _guide as FountainGuide = new FountainGuide();
     private var _showSeasonal as Boolean = false;
+    private var _showCemetery as Boolean = true;
     private var _hasFix as Boolean = false;
     private var _ticks as Number = 0;
 
@@ -38,6 +41,8 @@ class FountainField extends WatchUi.DataField {
     private var _tapLatE5 as Number = 0;
     private var _tapLonE5 as Number = 0;
     private var _message as String = "";
+    private var _note as Array<String> = [] as Array<String>;
+    private var _w as Number = 480;   // Breite beim letzten Zeichnen
 
     function initialize() {
         DataField.initialize();
@@ -47,6 +52,7 @@ class FountainField extends WatchUi.DataField {
     function loadSettings() as Void {
         _guide.alarm.radius = AlarmSettings.get().toFloat();
         _showSeasonal = AlarmSettings.showSeasonal();
+        _showCemetery = AlarmSettings.showCemetery();
         updateSeason();
     }
 
@@ -54,7 +60,8 @@ class FountainField extends WatchUi.DataField {
     private function updateSeason() as Void {
         var m = Gregorian.info(Time.now(), Time.FORMAT_SHORT).month as Number;
         var winter = m >= 11 || m <= 3;
-        _guide.skipMask = (!_showSeasonal && winter) ? FountainFinder.F_SEASONAL : 0;
+        _guide.skipMask = ((!_showSeasonal && winter) ? FountainFinder.F_SEASONAL : 0)
+            | (_showCemetery ? 0 : FountainFinder.F_CEMETERY);
     }
 
     function compute(info as Activity.Info) as Void {
@@ -63,7 +70,9 @@ class FountainField extends WatchUi.DataField {
             updateSeason();
         }
         var loc = info.currentLocation;
-        if (loc == null) {
+        // Vor dem ersten Empfang liefert der Edge die letzte bekannte Position, evtl. von einem anderen Ort
+        var q = info.currentLocationAccuracy;
+        if (loc == null || (q != null && (q as Number) <= Position.QUALITY_LAST_KNOWN)) {
             _hasFix = false;
             return;
         }
@@ -86,6 +95,7 @@ class FountainField extends WatchUi.DataField {
                 + " course=" + _guide.courseE.format("%.2f") + "," + _guide.courseN.format("%.2f")
                 + " ahead=" + _guide.ahead().format("%.2f") + " right=" + _guide.right().format("%.2f")
                 + " rawhdg=" + (hd == null ? "-" : hd.format("%.3f"))
+                + " gps=" + (q == null ? "-" : (q as Number).toString())
                 + " tracked=" + _guide.alarm.entryCount() + " skip=" + _guide.alarm.skipIds.size()
                 + " mem=" + st.usedMemory + "/" + st.totalMemory);
         }
@@ -93,13 +103,17 @@ class FountainField extends WatchUi.DataField {
 
     // ---------- Antippen ----------
 
-    function tapped() as Void {
+    function tapped(x as Number, y as Number) as Void {
         var now = System.getTimer();
         if (now - _modeSince < TAP_GAP_MS) {
             return;
         }
         if (currentMode() == MODE_DETAIL) {
-            save();
+            if (rightHalf(x, _w, System.getDeviceSettings().screenWidth)) {
+                navigate();
+            } else {
+                save();
+            }
             _mode = MODE_SAVED;
         } else if (currentMode() == MODE_SAVED) {
             _mode = MODE_MAIN;
@@ -111,8 +125,17 @@ class FountainField extends WatchUi.DataField {
             _mode = MODE_DETAIL;
         }
         _modeSince = now;
-        System.println("TAP mode=" + _mode);
+        System.println("TAP mode=" + _mode + " x=" + x + " y=" + y + " w=" + _w + " msg=" + _message);
         WatchUi.requestUpdate();
+    }
+
+    // Rechte Haelfte des Felds getroffen? Klappt mit Feld- und mit Bildschirmkoordinaten: Groesser als
+    // die Feldbreite kann x nur sein, wenn das Feld rechts liegt und x vom Bildschirmrand aus zaehlt.
+    static function rightHalf(x as Number, w as Number, screenW as Number) as Boolean {
+        if (x >= w) {
+            x -= screenW - w;
+        }
+        return x >= w / 2;
     }
 
     // Angezeigten Brunnen fuer die Detailansicht festhalten
@@ -128,6 +151,7 @@ class FountainField extends WatchUi.DataField {
     function showForTest(mode as Number) as Void {
         pick();
         _message = "Gespeichert";
+        _note = [_title, "Navigation > Favoriten"] as Array<String>;
         _mode = mode;
         _modeSince = System.getTimer();
     }
@@ -141,16 +165,34 @@ class FountainField extends WatchUi.DataField {
         return _mode;
     }
 
+    private function tapLocation() as Position.Location {
+        return new Position.Location({:latitude => _tapLatE5 / 100000.0d,
+            :longitude => _tapLonE5 / 100000.0d, :format => :degrees});
+    }
+
     private function save() as Void {
+        _note = [_title, "Dorthin fahren:", "Navigation > Favoriten"] as Array<String>;
         try {
-            var loc = new Position.Location({:latitude => _tapLatE5 / 100000.0d,
-                :longitude => _tapLonE5 / 100000.0d, :format => :degrees});
-            PersistedContent.saveWaypoint(loc, {:name => _title});
+            PersistedContent.saveWaypoint(tapLocation(), {:name => _title});
             _message = "Gespeichert";
         } catch (e) {
             _message = "Nicht gespeichert";
+            _note = [_title] as Array<String>;
             System.println("SAVE failed: " + e.getErrorMessage());
         }
+    }
+
+    // Startet die Navigation. Ist schon eine aktiv, fragt der Edge selbst nach;
+    // lehnt man ab, kommt vermutlich false zurueck.
+    private function navigate() as Void {
+        var ok = false;
+        try {
+            ok = routeTo(tapLocation(), null);
+        } catch (e) {
+            System.println("ROUTE failed: " + e.getErrorMessage());
+        }
+        _message = ok ? "Navigation" : "Nicht gestartet";
+        _note = [_title, ok ? "wird gestartet" : "Oder: Favorit speichern"] as Array<String>;
     }
 
     static function splitLines(s as String) as Array<String> {
@@ -173,12 +215,13 @@ class FountainField extends WatchUi.DataField {
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
+        _w = w;
         var bg = getBackgroundColor();
         var fg = (bg == Graphics.COLOR_BLACK) ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
         var mode = currentMode();
         var r = _guide.alarm.radius;
         if (mode == MODE_MAIN && _hasFix && _guide.finder.found && r > 0 && _guide.finder.distance <= r) {
-            bg = Graphics.COLOR_BLUE;
+            bg = NEAR_COLOR;
             fg = Graphics.COLOR_WHITE;
         }
         dc.setColor(fg, bg);
@@ -186,9 +229,16 @@ class FountainField extends WatchUi.DataField {
         dc.setColor(fg, Graphics.COLOR_TRANSPARENT);
 
         if (mode == MODE_DETAIL) {
-            drawText(dc, w, h, _title, _lines, "Tippen: Ort speichern");
+            // Details nur, wo sie lesbar sind (ab drei Feldern untereinander in voller Breite)
+            if (h >= 240 && w >= 300) {
+                var bh = h >= 380 ? 110 : 80;
+                drawText(dc, w, h - bh, _title, _lines);
+                drawChoice(dc, h - bh, w, bh);
+            } else {
+                drawChoice(dc, 0, w, h);
+            }
         } else if (mode == MODE_SAVED) {
-            drawText(dc, w, h, _message, [_title, "Dorthin fahren:", "Navigation > Favoriten"] as Array<String>, "");
+            drawText(dc, w, h, _message, _note);
         } else if (!_hasFix) {
             drawMessage(dc, w, h, "kein GPS");
         } else if (!_guide.finder.found) {
@@ -196,6 +246,24 @@ class FountainField extends WatchUi.DataField {
         } else {
             drawMain(dc, w, h);
         }
+    }
+
+    // Zwei Schaltflaechen nebeneinander, moeglichst gross fuer den Finger
+    private function drawChoice(dc as Graphics.Dc, y as Number, w as Number, h as Number) as Void {
+        var bw = w / 2 - 6;
+        dc.setColor(NEAR_COLOR, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(4, y + 4, bw, h - 8, 12);
+        dc.fillRoundedRectangle(w / 2 + 2, y + 4, bw, h - 8, 12);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        var right = "Navigation";
+        if (dc.getTextWidthInPixels(right, TEXT_FONTS[TEXT_FONTS.size() - 1] as Graphics.FontType) > bw - 8) {
+            right = "Navi"; // halbe Bildschirmbreite
+        }
+        // Beide in derselben Schrift
+        var f = fit(dc, right.length() > 7 ? right : "Favorit", TEXT_FONTS, bw - 8, h - 12);
+        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        dc.drawText(4 + bw / 2, y + h / 2, f, "Favorit", just);
+        dc.drawText(w / 2 + 2 + bw / 2, y + h / 2, f, right, just);
     }
 
     private function drawMessage(dc as Graphics.Dc, w as Number, h as Number, s as String) as Void {
@@ -255,18 +323,13 @@ class FountainField extends WatchUi.DataField {
         dc.drawText(x + nw + 6, base - Graphics.getFontAscent(uf), uf, unit, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
-    // Titel, Zeilen und Fusszeile in der groessten Schrift, in der alles Platz hat
+    // Titel und Zeilen in der groessten Schrift, in der alles Platz hat
     private function drawText(dc as Graphics.Dc, w as Number, h as Number, title as String,
-            lines as Array<String>, foot as String) as Void {
+            lines as Array<String>) as Void {
         var tf = fit(dc, title, TEXT_FONTS, w - 12, h * 0.25);
         var y = dc.getFontHeight(tf);
         dc.drawText(w / 2, 0, tf, title, Graphics.TEXT_JUSTIFY_CENTER);
         var avail = h - y;
-        if (foot.length() > 0) {
-            var ff = fit(dc, foot, TEXT_FONTS, w - 12, h * 0.15);
-            avail -= dc.getFontHeight(ff);
-            dc.drawText(w / 2, y + avail, ff, foot, Graphics.TEXT_JUSTIFY_CENTER);
-        }
         var font = TEXT_FONTS[TEXT_FONTS.size() - 1] as Graphics.FontType;
         var wrapped = lines;
         for (var i = 1; i < TEXT_FONTS.size(); i++) {
@@ -337,7 +400,8 @@ class FountainDelegate extends WatchUi.InputDelegate {
     }
 
     function onTap(evt as WatchUi.ClickEvent) as Boolean {
-        _field.tapped();
+        var p = evt.getCoordinates();
+        _field.tapped(p[0], p[1]);
         return true;
     }
 }
