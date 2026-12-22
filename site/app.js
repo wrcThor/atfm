@@ -43,6 +43,15 @@ function warning(f) {
 }
 // Auf Friedhoefen sind viele Haehne nur zum Giessen da. Hinweis, solange OpenStreetMap das Wasser nicht ausdruecklich bestaetigt
 const unsure = f => !!f.c && f.t.drinking_water !== "yes" && f.t["drinking_water:legal"] !== "yes" && !warning(f);
+// Quellen und Grundwasserbrunnen: Dass jemand "Trinkwasser" eingetragen hat, heisst nicht, dass es geprueft wird oder zugaenglich ist
+function caution(f) {
+  if (warning(f)) return "";
+  if (unsure(f)) return `<b>Trinkbarkeit nicht bestätigt.</b> Diese Wasserstelle liegt auf einem Friedhof, und in OpenStreetMap steht nicht ausdrücklich, ob man das Wasser trinken kann. Achte vor Ort auf Schilder.`;
+  if (/^(hot_)?spring$/.test(f.t.natural || "") && f.t["drinking_water:legal"] !== "yes" && !f.v)
+    return `<b>Trinkbarkeit nicht amtlich bestätigt.</b> Das ist eine Quelle. In OpenStreetMap steht nicht, ob das Wasser amtlich geprüft ist. Achte vor Ort auf Schilder.`;
+  if (f.e === "schacht" && !f.v) return `<b>Zugang unklar.</b> Ob du an diesem Grundwasserbrunnen selbst Wasser bekommst, steht nicht in OpenStreetMap.`;
+  return "";
+}
 // Nur Links zu http(s) und zu Wikimedia Commons; Fotos werden verlinkt, nicht eingebunden (Bildrechte)
 function links(f) {
   const out = [], t = f.t, wiki = /^([a-z-]{2,12}):(.+)$/.exec(t.wikipedia || "");
@@ -63,14 +72,14 @@ const mc = (lat, lon, z, id) => `${MC}?z=${z}&lat=${lat.toFixed(5)}&lon=${lon.to
 
 // ---------- Darstellung ----------
 const region = id => D.regions.find(r => r.id === id);
-const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.c ? "Wasserstelle auf dem Friedhof" : f.t.drinking_water === "no" ? "Brunnen" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
+const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.e === "schacht" ? "Grundwasserbrunnen" : f.c ? "Wasserstelle auf dem Friedhof" : f.e === "hahn" ? "Wasserhahn" : f.t.drinking_water === "no" ? "Brunnen" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
 const sign = f => warning(f) ? "⚠ " : "";
 function pct(list) { return list.length ? Math.round(100 * list.reduce((s, f) => s + known(f), 0) / (list.length * GAPS.length)) : 0; }
 
 function renderFigs() {
   const all = D.fountains, gapsB = all.filter(f => !has(f, "bottle")).length, done = all.filter(f => known(f) === GAPS.length).length;
   $("figs").innerHTML = [
-    [fmt(all.length), "Trinkbrunnen"],
+    [fmt(all.length), "Trinkwasserstellen"],
     [fmt(D.regions.filter(r => r.n).length), "Kreise und Städte"],
     [fmt(gapsB), "ohne Angabe zur Flaschenfüllung", "acc"],
     [fmt(done), "mit allen Angaben"],
@@ -82,7 +91,7 @@ function renderRegions() {
   const by = {};
   for (const r of D.regions) if (r.n) (by[r.state] ??= []).push(r);
   $("regions").innerHTML = Object.entries(by).map(([st, rs]) =>
-    `<h3 class="state">${esc(st)} <small>${fmt(rs.reduce((s, r) => s + r.n, 0))} Brunnen</small></h3><div class="rgrid">` +
+    `<h3 class="state">${esc(st)} <small>${fmt(rs.reduce((s, r) => s + r.n, 0))} Wasserstellen</small></h3><div class="rgrid">` +
     rs.map(r => { const p = pct(D.fountains.filter(f => f.k === r.id));
       return `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${esc(r.name)}</span><small>${r.n}</small><span class="bar" title="${p} % vollständig"><i style="width:${p}%"></i></span></a>`; }).join("") +
     `</div>`).join("");
@@ -101,7 +110,7 @@ function panelRegion(id) {
   sel = null;
   const all = D.fountains.filter(f => f.k === id), fs = all.filter(visible), hidden = all.length - fs.length;
   $("panel").innerHTML = `<button class="back" data-go="start">← Übersicht</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
-    <p class="mut">${fs.length} Brunnen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>
+    <p class="mut">${fs.length} Wasserstellen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>
     <ul class="list">${fs.map(f => { const g = GAPS.length - known(f);
       return `<li><button data-f="${esc(f.id)}">${sign(f)}${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
   $("panel").scrollTop = 0;
@@ -135,7 +144,7 @@ function openF(f) {
   $("panel").innerHTML = `<button class="back" data-go="k-${esc(f.k)}">← ${esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
     ${warn ? `<p class="warn">⚠ ${warn}</p>` : ""}
-    ${unsure(f) ? `<p class="note"><b>Trinkbarkeit nicht bestätigt.</b> Diese Wasserstelle liegt auf einem Friedhof, und in OpenStreetMap steht nicht ausdrücklich, ob man das Wasser trinken kann. Achte vor Ort auf Schilder.</p>` : ""}
+    ${caution(f) ? `<p class="note">${caution(f)}</p>` : ""}
     ${f.t.description ? `<p>${esc(f.t.description)}</p>` : ""}
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
     ${f.v ? `<p class="note">Diesen Brunnen hat atfm.de nach einer Bestätigung vor Ort ergänzt.</p>` : ""}

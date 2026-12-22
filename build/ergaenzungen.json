@@ -1,6 +1,6 @@
 [
   {"id": "n11346682107", "lat": 50.0410897, "lon": 8.0840231, "vor_ort": "2026-12-22",
    "tags": {"amenity": "drinking_water", "drinking_water": "yes", "name": "Brunnen am Marktplatz"}},
-  {"id": "n11346682096", "lat": 50.0409058, "lon": 8.0845032, "vor_ort": "2026-12-22", "nicht_in_mapcomplete": true,
+  {"id": "n11346682096", "lat": 50.0409058, "lon": 8.0845032, "vor_ort": "2026-12-22",
    "tags": {"amenity": "drinking_water", "drinking_water": "yes", "name": "Marktbrunnen", "description": "Ehemaliger Marktbrunnen von 1541"}}
 ]

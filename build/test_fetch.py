@@ -143,12 +143,38 @@ class Fetch(unittest.TestCase):
         (self.dir / "extra.json").write_text(json.dumps([
             {"id": "n9000", "lat": 50.3, "lon": 7.3, "vor_ort": "2026-12-22", "tags": tags},
             {"id": "n1010", "lat": 50.3, "lon": 7.3, "vor_ort": "2026-12-22", "tags": tags}]))   # steht schon in OSM
+        self.day("rheinland-pfalz", 101, self.xml("modify", 1010, 2, ago(1), body='<tag k="fee" v="no"/>'))
         self.run_fetch()
         f = {f["id"]: f for f in json.loads(self.out.read_text())["fountains"]}
         self.assertEqual(len(f), 46)
         self.assertEqual((f["n9000"]["v"], f["n9000"]["t"]["name"], f["n9000"]["k"]), ("2026-12-22", "Von Hand", "07999"))
-        self.assertNotIn("v", f["n1010"])
-        self.assertNotIn("name", f["n1010"]["t"])
+        self.assertEqual(f["n9000"]["m"], 0)   # MapComplete kennt ihn nicht
+        self.assertEqual((f["n1010"]["lat"], f["n1010"]["t"]), (50.2, {"name": "Von Hand", "fee": "no"}))   # OSM hat Vorrang
+        self.assertNotIn("m", f["n1010"])
+
+    def test_other_drinking_water(self):
+        yes, more = "drinking_water=yes", {
+            3000: ("quelle", "natural=spring", .30), 3001: ("hahn", "man_made=water_tap", .32),
+            3002: ("schacht", "man_made=water_well", .34), 3003: ("brunnen", "amenity=fountain", .36),
+            3004: (None, "amenity=toilets", .38), 3005: (None, "tourism=camp_site", .40),
+            3006: (None, "man_made=water_tap,access=private", .42), 3007: (None, "man_made=reservoir_covered", .44),
+            3008: (None, "amenity=fountain", .3601)}   # 7 m neben 3003
+        extra = [node(i, 7 + dx, 50.6, f"{yes},{t}") for i, (_, t, dx) in more.items()]
+        extra += [node(3009, 7.0502, 50.2, f"{yes},man_made=water_tap"),     # 14 m neben dem Trinkbrunnen n1010
+                  node(3010, 7.5, 50.7, "amenity=fountain"),                 # Zierbrunnen
+                  node(3011, 7.5, 50.8, "natural=spring,drinking_water:legal=yes")]
+        s = json.loads((self.stand / "stand.json").read_text())
+        for i in s.values():
+            i["filter"] = 1   # Zwischenstand mit der frueheren, engeren Auswahl
+        (self.stand / "stand.json").write_text(json.dumps(s))
+        self.extract("rheinland-pfalz", 100, ago(2), extra=extra)
+        self.assertIn("Auswahl erweitert", self.run_fetch())
+        f = {f["id"]: f for f in json.loads(self.out.read_text())["fountains"]}
+        self.assertEqual({i: x["e"] for i, x in f.items() if "e" in x},
+                         {**{f"n{i}": e for i, (e, _, _) in more.items() if e}, "n3011": "quelle"})
+        self.assertEqual((f["n3011"].get("m"), f["n3000"].get("m")), (0, None))
+        self.run_fetch()
+        self.assertEqual(self.downloads(), 0)
 
     def test_missing_cemeteries_do_not_block_daily_changes(self):
         for name in LAENDER:

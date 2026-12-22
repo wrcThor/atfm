@@ -34,8 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "fountains.json"
 STAND = Path(os.environ.get("STAND_DIR") or ROOT / "stand")
-# Von Hand bestaetigte Trinkwasserstellen, die in OSM noch nicht als amenity=drinking_water stehen.
-# Sobald das der Fall ist, gelten nur noch die Angaben aus OSM.
+# Von Hand bestaetigte Trinkwasserstellen, deren Angaben in OSM fehlen oder unvollstaendig sind.
 EXTRA = Path(os.environ.get("EXTRA_FILE") or ROOT / "build" / "ergaenzungen.json")
 EXTRACTS = ["rheinland-pfalz", "hessen"]
 BASE = "https://download.geofabrik.de/europe/germany"
@@ -47,8 +46,9 @@ MAX_LAG = 3     # so viele Tage duerfen die Daten zurueckliegen, bevor der Lauf 
 WAIT_FULL, WAIT_SMALL = (120, 240, 360), (20, 60, 180)
 
 # Kreisgrenzen kommen nur aus dem Gesamtdownload, damit eine kaputte Grenze in OSM nichts anrichtet
-FOUNTAINS = "nwr/amenity=drinking_water"
-POINTS = [FOUNTAINS, "n/place=" + ",".join(sorted(PLACES))]
+POINTS = ["nwr/amenity=drinking_water", "nwr/drinking_water=yes", "nwr/drinking_water:legal=yes",
+          "n/place=" + ",".join(sorted(PLACES))]
+FILTER = 2   # erhoehen, wenn POINTS mehr Objekte erfasst: Die gibt es erst nach einem Gesamtdownload
 BORDERS = ["r/admin_level=6"]
 # Auch Friedhoefe aendern sich selten und kommen nur aus dem Gesamtdownload
 CEMETERIES = ["wr/landuse=cemetery", "wr/amenity=grave_yard"]
@@ -144,7 +144,7 @@ def full(name, work, tmp):
     head = "header.option.osmosis_replication_"
     info = {"seq": int(osmium("fileinfo", "-g", head + "sequence_number", pbf)),
             "timestamp": osmium("fileinfo", "-g", head + "timestamp", pbf).strip(),
-            "full": dt.date.today().isoformat()}
+            "full": dt.date.today().isoformat(), "filter": FILTER}
     osmium("tags-filter", pbf, *POINTS, "-o", work / f"{name}-punkte.osm.pbf", "--overwrite")
     osmium("tags-filter", pbf, *CEMETERIES, "-o", work / f"{name}-friedhoefe.osm.pbf", "--overwrite")
     # Fehlt ein Kreis (kaputte Grenze in OSM), bleiben die bisherigen Grenzen
@@ -219,6 +219,8 @@ def refresh(work, tmp):
                 reason = f"letzter ist {age} Tage alt"
             elif not (work / f"{name}-friedhoefe.osm.pbf").exists():
                 reason = "Friedhoefe fehlen"   # klappt es nicht, gibt es die Tagesaenderungen trotzdem
+            elif info.get("filter") != FILTER:
+                reason = "Auswahl erweitert"
             try:
                 info = update(name, info, work, tmp)
                 if age >= 30 and incomplete(work / f"{name}-punkte.osm.pbf", tmp):
@@ -255,7 +257,8 @@ def export(pbf, tmp):
 def incomplete(pbf, tmp):
     """Brunnen, die als Flaeche eingetragen sind, sich aber mangels Eckpunkten nicht zeichnen lassen."""
     opl = tmp / "wege.opl"
-    osmium("tags-filter", "-R", pbf, "w/amenity=drinking_water", "-o", opl, "--overwrite")
+    osmium("tags-filter", "-R", pbf, "w/amenity=drinking_water,fountain", "w/natural=spring", "w/man_made=water_tap,water_well",
+           "-o", opl, "--overwrite")
     ways = {int(line.split(" ", 1)[0][1:]) for line in opl.read_text(encoding="utf-8").splitlines() if line.startswith("w")}
     return ways - {f["properties"]["@id"] for f in export(pbf, tmp) if f["properties"]["@type"] == "way"}
 
@@ -298,8 +301,41 @@ def districts(pbf, tmp):
     return {district(ft) for ft in export(pbf, tmp)} - {None}
 
 
+def kind(p):
+    """Art einer Trinkwasserstelle, die nicht als amenity=drinking_water eingetragen ist, sonst None.
+
+    Nicht dabei: Campingplaetze, Toiletten, Wasserwerke sowie alles, was nicht oeffentlich oder ausser Betrieb ist."""
+    if "yes" not in (p.get("drinking_water"), p.get("drinking_water:legal")) \
+            or p.get("access") in ("private", "no", "customers", "permit") \
+            or p.get("tourism") in ("camp_site", "caravan_site", "camp_pitch") \
+            or p.get("man_made") in ("reservoir_covered", "water_works", "water_tower", "storage_tank", "pumping_station", "water_tank") \
+            or "yes" in (p.get("disused"), p.get("abandoned")) \
+            or p.get("operational_status") in ("broken", "closed", "out_of_order", "non-operational"):
+        return None
+    if p.get("natural") in ("spring", "hot_spring"):
+        return "quelle"
+    if p.get("man_made") in ("water_tap", "water_well"):
+        return {"water_tap": "hahn", "water_well": "schacht"}[p["man_made"]]
+    if p.get("amenity") == "fountain" or p.get("man_made") == "drinking_fountain":
+        return "brunnen"
+    return None
+
+
+def metres(a, b):
+    return 111200 * ((a[1] - b[1]) ** 2 + ((a[0] - b[0]) * 0.64) ** 2) ** 0.5
+
+
+def merge(raw, more):
+    """Nimmt weitere Trinkwasserstellen auf, die nicht schon als Trinkbrunnen oder doppelt eingetragen sind."""
+    fixed, new = list(raw.values()), {}
+    for key, v in sorted(more.items(), key=lambda i: (-len(i[1][2]), i[0])):
+        if all(metres(v, o) > 30 for o in fixed) and all(metres(v, o) > 20 for o in new.values()):
+            new[key] = v
+    return {**raw, **new}
+
+
 def load(work, tmp):
-    kreise, shapes, raw, places, cemeteries = {}, {}, {}, {}, []
+    kreise, shapes, raw, more, places, cemeteries = {}, {}, {}, {}, {}, []
     for name in EXTRACTS:
         for ft in export(work / f"{name}-grenzen.osm.pbf", tmp) + export(work / f"{name}-punkte.osm.pbf", tmp):
             p, g = ft["properties"], ft["geometry"]
@@ -310,6 +346,9 @@ def load(work, tmp):
             if p.get("amenity") == "drinking_water":
                 x1, y1, x2, y2 = bbox(g)
                 raw[f"{p['@type'][0]}{p['@id']}"] = ((x1 + x2) / 2, (y1 + y2) / 2, p)
+            elif kind(p):
+                x1, y1, x2, y2 = bbox(g)
+                more[f"{p['@type'][0]}{p['@id']}"] = ((x1 + x2) / 2, (y1 + y2) / 2, p)
             if g["type"] == "Point" and p.get("place") in PLACES and p.get("name"):
                 places[p["@id"]] = (g["coordinates"][1], g["coordinates"][0], p["name"])
 
@@ -325,9 +364,13 @@ def load(work, tmp):
         return next((k for k, ((x1, y1, x2, y2), g) in shapes.items()
                      if x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g)), None)
 
-    extra = {e["id"]: e for e in json.loads(EXTRA.read_text(encoding="utf-8")) if e["id"] not in raw} if EXTRA.exists() else {}
-    for e in extra.values():
-        raw[e["id"]] = (e["lon"], e["lat"], e["tags"])
+    # Von Hand bestaetigt: OSM hat Vorrang, die Ergaenzung fuellt nur Luecken
+    extra = {e["id"]: e for e in json.loads(EXTRA.read_text(encoding="utf-8"))} if EXTRA.exists() else {}
+    in_osm = set(raw) | set(more)
+    for key, e in extra.items():
+        x, y, p = raw.get(key) or more.pop(key, None) or (e["lon"], e["lat"], {})
+        raw[key] = (x, y, {**e["tags"], **p})
+    raw = merge(raw, more)
 
     fountains = []
     for key, (x, y, p) in raw.items():
@@ -341,8 +384,11 @@ def load(work, tmp):
                 f["c"] = 1   # liegt auf einem Friedhof; oft nur ein Hahn fuer Giesskannen
             if key in extra:
                 f["v"] = extra[key]["vor_ort"]   # von Hand ergaenzt, Datum der Bestaetigung
-                if extra[key].get("nicht_in_mapcomplete"):
-                    f["m"] = 0
+            if p.get("amenity") != "drinking_water":
+                f["e"] = kind(p)
+            # MapComplete zeigt nur amenity=drinking_water und drinking_water=yes
+            if key in extra and key not in in_osm or f.get("e") and p.get("drinking_water") != "yes":
+                f["m"] = 0
             fountains.append(f)
     return kreise, fountains, [(*p, locate(p[1], p[0])) for p in places.values()]
 

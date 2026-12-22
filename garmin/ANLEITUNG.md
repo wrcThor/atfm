@@ -6,7 +6,7 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 | | |
 |---|---|
 | **Gerät** | Garmin Edge 1050 |
-| **Gebiet** | Rheinland-Pfalz und Hessen, 1.225 Brunnen |
+| **Gebiet** | Rheinland-Pfalz und Hessen, 1.393 Brunnen |
 | **Datenstand** | 21. Dezember 2026, aus OpenStreetMap |
 | **Status** | Testversion |
 
@@ -136,12 +136,13 @@ Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
 | Tippen bewirkt nichts | Details gibt es nur, wenn gerade ein Brunnen angezeigt wird. Tippe mitten auf das Feld. |
 | „Nicht gestartet“ beim Tippen auf Navigation | Speichere den Brunnen als Favorit und starte die Navigation über **Navigation > Favoriten**. |
 | „Nicht gespeichert“ | Der Edge hat den Ort nicht angenommen. Lösche nicht mehr benötigte Favoriten und versuche es erneut. |
-| Ein bekannter Brunnen fehlt | Er ist vielleicht saisonal oder auf einem Friedhof und ausgeblendet, nicht als trinkbar eingetragen oder fehlt noch in OpenStreetMap. |
+| Ein bekannter Brunnen fehlt | Er ist vielleicht saisonal oder auf einem Friedhof und ausgeblendet, nicht als trinkbar eingetragen, eine ungeprüfte Quelle oder fehlt noch in OpenStreetMap. |
 
 ## Gut zu wissen
 
 - **Keine Garantie.** Ob ein Brunnen läuft und das Wasser trinkbar ist, siehst du erst vor Ort. Achte auf Schilder und nimm auf langen Touren eine Reserve mit.
-- **Nicht dabei** sind Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser, stillgelegt oder defekt eingetragen sind oder bei denen ein Hinweistext dort Zweifel am Wasser nahelegt.
+- **Quellen und Grundwasserbrunnen**, die in OpenStreetMap nur den Zusatz „Trinkwasser: ja“ haben, stehen auf [atfm.de](https://atfm.de), aber nicht im Datenfeld. Oft wird das Wasser dort nicht geprüft, oder du kommst nicht heran.
+- **Nicht dabei** sind außerdem Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser, stillgelegt oder defekt eingetragen sind oder bei denen ein Hinweistext dort Zweifel am Wasser nahelegt.
 - **Die Daten sind fest eingebaut.** Neue Brunnen kommen erst mit einer neuen Version des Datenfelds auf den Edge.
 - **Privatsphäre:** Das Datenfeld hat keinen Internetzugriff und sendet nichts. Deine Position verlässt den Edge dadurch nicht.
 - **Während der Fahrt** gilt: Straße vor Display. Details am besten im Stehen lesen.
