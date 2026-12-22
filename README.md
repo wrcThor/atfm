@@ -17,7 +17,7 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 - Online unter https://atfm.de (GitHub Pages, HTTPS). Eigene Meldungen und die OSM-Anmeldung sind nach
   Rückmeldungen aus dem Forum entfallen.
 - Als Lücke zählen `bottle`, `seasonal` und `fee`, weil MapComplete diese bei Trinkbrunnen abfragt.
-- Daten: 1.280 Brunnen in 61 von 63 Kreisen, nächtlich aktualisiert. Sind sie
+- Daten: 1.282 Brunnen in 61 von 63 Kreisen, nächtlich aktualisiert. Sind sie
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
 - Offen: weitere Rückmeldungen im Forum abwarten, später Ausweitung auf weitere Bundesländer.
 - Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
@@ -26,6 +26,9 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 
 - Abstimmung mit der Community: [Vorstellung im Forum](https://community.openstreetmap.org/t/151803),
   [Projektseite im Wiki](https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities/atfm.de)
+
+- Vor Ort bestätigte Brunnen, die in OSM noch nicht als `amenity=drinking_water` stehen, ergänzt `build/ergaenzungen.json`
+  (ebenfalls ODbL 1.0). Sobald OSM sie so führt, gelten nur noch die Angaben aus OSM.
 
 ### So laufen die Aktualisierungen
 

@@ -34,6 +34,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "fountains.json"
 STAND = Path(os.environ.get("STAND_DIR") or ROOT / "stand")
+# Von Hand bestaetigte Trinkwasserstellen, die in OSM noch nicht als amenity=drinking_water stehen.
+# Sobald das der Fall ist, gelten nur noch die Angaben aus OSM.
+EXTRA = Path(os.environ.get("EXTRA_FILE") or ROOT / "build" / "ergaenzungen.json")
 EXTRACTS = ["rheinland-pfalz", "hessen"]
 BASE = "https://download.geofabrik.de/europe/germany"
 STATES = {"06": "Hessen", "07": "Rheinland-Pfalz"}
@@ -322,6 +325,10 @@ def load(work, tmp):
         return next((k for k, ((x1, y1, x2, y2), g) in shapes.items()
                      if x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g)), None)
 
+    extra = {e["id"]: e for e in json.loads(EXTRA.read_text(encoding="utf-8")) if e["id"] not in raw} if EXTRA.exists() else {}
+    for e in extra.values():
+        raw[e["id"]] = (e["lon"], e["lat"], e["tags"])
+
     fountains = []
     for key, (x, y, p) in raw.items():
         k = locate(x, y)
@@ -332,6 +339,10 @@ def load(work, tmp):
                 f["x"] = 1
             if on_cemetery(x, y):
                 f["c"] = 1   # liegt auf einem Friedhof; oft nur ein Hahn fuer Giesskannen
+            if key in extra:
+                f["v"] = extra[key]["vor_ort"]   # von Hand ergaenzt, Datum der Bestaetigung
+                if extra[key].get("nicht_in_mapcomplete"):
+                    f["m"] = 0
             fountains.append(f)
     return kreise, fountains, [(*p, locate(p[1], p[0])) for p in places.values()]
 

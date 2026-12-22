@@ -95,7 +95,8 @@ class Fetch(unittest.TestCase):
         (self.geo / "log").write_text("")
         r = subprocess.run([sys.executable, "-c", START, FETCH, self.out], capture_output=True, text=True,
                            env={**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}",
-                                "GEO": str(self.geo), "STAND_DIR": str(self.stand), "VOLL": "", **env})
+                                "GEO": str(self.geo), "STAND_DIR": str(self.stand), "VOLL": "",
+                                "EXTRA_FILE": str(self.dir / "extra.json"), **env})
         self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr)
         return r.stdout + r.stderr
 
@@ -136,6 +137,18 @@ class Fetch(unittest.TestCase):
         self.assertEqual(self.downloads(), 2)
         self.run_fetch()
         self.assertEqual(self.downloads(), 0)
+
+    def test_confirmed_additions(self):
+        tags = {"amenity": "drinking_water", "name": "Von Hand"}
+        (self.dir / "extra.json").write_text(json.dumps([
+            {"id": "n9000", "lat": 50.3, "lon": 7.3, "vor_ort": "2026-12-22", "tags": tags},
+            {"id": "n1010", "lat": 50.3, "lon": 7.3, "vor_ort": "2026-12-22", "tags": tags}]))   # steht schon in OSM
+        self.run_fetch()
+        f = {f["id"]: f for f in json.loads(self.out.read_text())["fountains"]}
+        self.assertEqual(len(f), 46)
+        self.assertEqual((f["n9000"]["v"], f["n9000"]["t"]["name"], f["n9000"]["k"]), ("2026-12-22", "Von Hand", "07999"))
+        self.assertNotIn("v", f["n1010"])
+        self.assertNotIn("name", f["n1010"]["t"])
 
     def test_missing_cemeteries_do_not_block_daily_changes(self):
         for name in LAENDER:
