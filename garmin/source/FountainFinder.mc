@@ -9,6 +9,7 @@ class FountainFinder {
     static const F_SEASONAL = 2;
     static const F_RESTRICTED = 4;
     static const F_FEE = 8;
+    static const F_CEMETERY = 16;
     private const M_PER_E5 = 1.11195; // Meter je 0,00001 Grad Breite
 
     private var _centerKey as Number = -1;

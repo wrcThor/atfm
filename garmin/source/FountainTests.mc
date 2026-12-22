@@ -91,9 +91,12 @@ function testRearmBeyondRadiusPlusMargin(logger as Test.Logger) as Boolean {
     t.step(5, 0, 0, 10.0, 1000);
     t.step(5, 0, 0, 120.0, 2000);
     if (t.skipIds.size() != 1) { return false; }
-    t.prune(2600.0d, 0.0d, 1.0d);  // ~2,9 km: noch gemerkt
+    t.prune(2600.0d, 0.0d, 1.0d);  // ~2,9 km und zurueck: noch gemerkt
+    t.prune(2400.0d, 0.0d, 1.0d);
     if (t.entryCount() != 1) { return false; }
-    var changed = t.prune(2800.0d, 0.0d, 1.0d); // ~3,1 km: vergessen
+    t.prune(2800.0d, 0.0d, 1.0d);  // ~3,1 km, faehrt weiter weg: bleibt ausgeblendet
+    if (t.entryCount() != 1 || t.skipIds.size() != 1) { return false; }
+    var changed = t.prune(2600.0d, 0.0d, 1.0d); // > 200 m zurueckgefahren: wieder scharf
     if (!changed || t.entryCount() != 0 || t.skipIds.size() != 0) { return false; }
     // erneute Anfahrt piept wieder
     return t.step(5, 0, 0, 900.0, 200000);
@@ -103,7 +106,9 @@ function testRearmBeyondRadiusPlusMargin(logger as Test.Logger) as Boolean {
 function testAlarmOff(logger as Test.Logger) as Boolean {
     var t = new AlarmTracker();
     t.radius = 0.0;
-    return !t.step(1, 0, 0, 10.0, 0) && t.entryCount() == 0;
+    // Kein Ton, aber die Vorbeifahrt wird erkannt
+    if (t.step(1, 0, 0, 10.0, 0) || t.step(1, 0, 0, 120.0, 90000)) { return false; }
+    return t.passedNow && t.skipIds.size() == 1;
 }
 
 (:test)
@@ -221,4 +226,40 @@ function testRadiusViewDraws(logger as Test.Logger) as Boolean {
     v.set(-500);
     return v.meters == 0 && v.hit(240, 368) == :track && v.hit(100, 520) == :minus
         && v.hit(400, 520) == :plus && v.hit(240, 700) == :done && v.hit(240, 100) == null;
+}
+
+(:test)
+function testLateToneWhenStillApproaching(logger as Test.Logger) as Boolean {
+    var t = new AlarmTracker();
+    t.radius = 2000.0;
+    if (!t.step(1, 0, 0, 1900.0, 0)) { return false; }
+    // Brunnen 2 kommt in der Sperrzeit dazu: stumm; nachgeholt erst unter 500 m und beim Naeherkommen
+    if (t.step(2, 0, 0, 700.0, 20000) || t.step(2, 0, 0, 600.0, 70000)) { return false; }
+    if (t.step(2, 0, 0, 650.0, 71000)) { return false; }
+    if (!t.step(2, 0, 0, 490.0, 80000)) { return false; }
+    return !t.step(2, 0, 0, 300.0, 200000); // nur einmal
+}
+
+(:test)
+function testTurnAroundShowsFountainAgain(logger as Test.Logger) as Boolean {
+    var t = new AlarmTracker();
+    t.radius = 2000.0;
+    t.step(5, 0, 0, 900.0, 0);
+    t.step(5, 0, 0, 10.0, 60000);
+    t.step(5, 0, 0, 120.0, 70000);
+    t.prune(315.0d, 0.0d, 1.0d);            // ~350 m weiter
+    if (t.skipIds.size() != 1) { return false; }
+    if (!t.prune(250.0d, 0.0d, 1.0d)) { return false; } // umgekehrt, ~278 m
+    if (t.skipIds.size() != 0 || t.step(5, 0, 0, 278.0, 200000)) { return false; } // ohne Ton
+    t.step(5, 0, 0, 100.0, 210000);
+    t.step(5, 0, 0, 210.0, 220000);          // doch wieder weg: erneut ausgeblendet
+    return t.passedNow && t.skipIds.size() == 1;
+}
+
+(:test)
+function testChoiceSides(logger as Test.Logger) as Boolean {
+    // volle Breite; halbes Feld links; halbes Feld rechts mit Feld- und mit Bildschirmkoordinaten
+    return !FountainField.rightHalf(100, 480, 480) && FountainField.rightHalf(300, 480, 480)
+        && !FountainField.rightHalf(50, 239, 480) && FountainField.rightHalf(200, 239, 480)
+        && !FountainField.rightHalf(290, 239, 480) && FountainField.rightHalf(430, 239, 480);
 }

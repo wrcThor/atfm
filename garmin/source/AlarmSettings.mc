@@ -2,11 +2,12 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// Einstellungen: Warnradius und saisonale Brunnen im Winter anzeigen.
+// Einstellungen: Warnradius, saisonale Brunnen im Winter und Wasserstellen auf Friedhoefen anzeigen.
 // Am Geraet: Aktivitaetsmenue > Datenfelder > Trinkbrunnen.
 module AlarmSettings {
     const KEY = "alarmDistance";
     const KEY_SEASONAL = "showSeasonal";
+    const KEY_CEMETERY = "showCemetery";
     const DEFAULT_M = 2000;
     const STEP_M = 500;
     const MAX_M = 5000;
@@ -30,6 +31,11 @@ module AlarmSettings {
         return (v instanceof Boolean) ? v : false;
     }
 
+    function showCemetery() as Boolean {
+        var v = Application.Properties.getValue(KEY_CEMETERY);
+        return (v instanceof Boolean) ? v : true;
+    }
+
     function label(m as Number) as String {
         if (m == 0) { return "Aus"; }
         return (m / 1000).toString() + (m % 1000 == 0 ? "" : ",5") + " km";
@@ -43,6 +49,8 @@ class SettingsMenu extends WatchUi.Menu2 {
         addItem(new WatchUi.MenuItem("Warnradius", AlarmSettings.label(AlarmSettings.get()), :radius, null));
         addItem(new WatchUi.ToggleMenuItem("Saisonale im Winter", "Nov. bis März",
             :seasonal, AlarmSettings.showSeasonal(), null));
+        addItem(new WatchUi.ToggleMenuItem("Auf Friedhöfen", "oft nur zum Gießen",
+            :cemetery, AlarmSettings.showCemetery(), null));
     }
 }
 
@@ -56,8 +64,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :radius) {
             var view = new RadiusView();
             WatchUi.pushView(view, new RadiusDelegate(view, item), WatchUi.SLIDE_LEFT);
-        } else if (id == :seasonal) {
-            Application.Properties.setValue(AlarmSettings.KEY_SEASONAL, (item as WatchUi.ToggleMenuItem).isEnabled());
+        } else if (id == :seasonal || id == :cemetery) {
+            Application.Properties.setValue(id == :seasonal ? AlarmSettings.KEY_SEASONAL : AlarmSettings.KEY_CEMETERY,
+                (item as WatchUi.ToggleMenuItem).isEnabled());
             Application.getApp().onSettingsChanged();
         }
     }

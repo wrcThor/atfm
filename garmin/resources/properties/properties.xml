@@ -3,4 +3,6 @@
     <property id="alarmDistance" type="number">2000</property>
     <!-- saisonale Brunnen von November bis Maerz anzeigen -->
     <property id="showSeasonal" type="boolean">false</property>
+    <!-- Wasserstellen auf Friedhoefen anzeigen -->
+    <property id="showCemetery" type="boolean">true</property>
 </properties>

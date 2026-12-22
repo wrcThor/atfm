@@ -10,14 +10,14 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 | **Datenstand** | 21. Dezember 2026, aus OpenStreetMap |
 | **Status** | Testversion |
 
-**Inhalt:** [Das Wichtigste](#das-wichtigste-in-kürze) · [Installieren](#installieren) · [Einrichten](#auf-einer-datenseite-einrichten) · [Anzeige](#die-anzeige) · [Ton](#wann-der-ton-kommt) · [Antippen](#antippen-details-und-speichern) · [Hinfahren](#zum-brunnen-navigieren) · [Einstellungen](#einstellungen) · [Probleme](#wenn-etwas-nicht-klappt) · [Grenzen](#gut-zu-wissen)
+**Inhalt:** [Das Wichtigste](#das-wichtigste-in-kürze) · [Installieren](#installieren) · [Einrichten](#auf-einer-datenseite-einrichten) · [Anzeige](#die-anzeige) · [Ton](#wann-der-ton-kommt) · [Antippen](#antippen-favorit-oder-navigation) · [Favoriten](#gespeicherte-brunnen) · [Einstellungen](#einstellungen) · [Probleme](#wenn-etwas-nicht-klappt) · [Grenzen](#gut-zu-wissen)
 
 ## Das Wichtigste in Kürze
 
 1. Datei `TRINKBRUNNEN.PRG` auf den Edge in den Ordner `GARMIN/Apps` kopieren.
 2. Das Feld auf einer Datenseite einfügen. Ein kleines Feld genügt; nur wenn du Details zu den Brunnen lesen möchtest, sollte es die ganze Bildschirmbreite nutzen.
 3. Losfahren. Der Pfeil zeigt zum nächsten Brunnen, bei 2 km Entfernung ertönt ein Ton und das Feld wird blau.
-4. Einmal tippen zeigt die Details. Noch einmal tippen speichert den Brunnen, damit du dorthin navigieren kannst.
+4. Einmal tippen, dann wählen: **Favorit** speichert den Brunnen, **Navigation** führt dich hin.
 
 ## Installieren
 
@@ -46,7 +46,7 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 
 **Wie groß soll das Feld sein?**
 - **Nur Richtung und Entfernung:** Ein kleines Feld reicht. In sehr flachen oder schmalen Feldern entfällt der Name.
-- **Auch Details lesen:** Nimm die ganze Bildschirmbreite, sonst passen die Angaben beim Antippen nicht hinein. Gut geeignet sind drei Felder untereinander.
+- **Auch Details lesen:** Nimm die ganze Bildschirmbreite und höchstens drei Felder untereinander. In kleineren Feldern erscheint beim Antippen nur die Auswahl „Favorit / Navigation“.
 
 ## Die Anzeige
 
@@ -54,7 +54,7 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 
 *Nachgezeichnete Darstellung, auf dem Gerät weicht die Schrift leicht ab.*
 
-- **Oben:** der Name. Hat ein Brunnen keinen, steht dort Art und Ort, zum Beispiel „Brunnen Bodenheim“.
+- **Oben:** der Name. Hat ein Brunnen keinen, steht dort Art und Ort, zum Beispiel „Brunnen Bodenheim“ oder „Friedhof Bodenheim“.
 - **Rechts:** die Entfernung in Luftlinie.
 - **Links:** der Pfeil zum Brunnen.
 - **Blauer Hintergrund:** Der Brunnen liegt im Warnradius.
@@ -76,35 +76,39 @@ Nach etwa 12 Metern Fahrt verschwindet der Ring.
 
 | Text | Bedeutung |
 |---|---|
-| `kein GPS` | Der Edge kennt deine Position noch nicht. Warte im Freien kurz ab. |
+| `kein GPS` | Der Edge kennt deine Position noch nicht oder hat gerade keinen Empfang. Warte im Freien kurz ab. |
 | `kein Brunnen` | In deiner Umgebung ist keiner gespeichert, zum Beispiel außerhalb von Rheinland-Pfalz und Hessen. |
 
 ## Wann der Ton kommt
 
 - **Einmal pro Brunnen,** sobald er im Warnradius liegt. Voreingestellt sind 2 km.
-- **Mehrere Brunnen dicht beieinander:** Zwischen zwei Tönen liegt mindestens eine Minute. Kommt in dieser Zeit ein weiterer Brunnen dazu, bleibt er stumm.
+- **Mehrere Brunnen dicht beieinander:** Zwischen zwei Tönen liegt mindestens eine Minute. Kommt in dieser Zeit ein weiterer Brunnen dazu, bleibt er zunächst stumm. Der Ton wird nachgeholt, wenn du nach Ablauf der Minute näher als 500 m bist und weiter auf ihn zufährst.
 - **Vorbeigefahren:** Warst du auf 60 m heran und entfernst dich danach um mehr als 100 m, zeigt das Feld den nächsten Brunnen.
-- **Auf dem Rückweg** meldet er sich wieder, wenn du zwischendurch weiter entfernt warst als der Warnradius plus 1 km, bei 2 km Warnradius also mehr als 3 km. Kehrst du früher um, bleibt er stumm und ausgeblendet.
+- **Umgedreht?** Fährst du zu einem Brunnen zurück, erscheint er ohne Ton wieder, sobald du näher als 300 m bist.
+- **Auf dem Rückweg** meldet er sich wieder mit Ton, wenn du zwischendurch weiter entfernt warst als der Warnradius plus 1 km, bei 2 km Warnradius also mehr als 3 km.
 
-## Antippen: Details und Speichern
+## Antippen: Favorit oder Navigation
 
 **Einmal tippen** zeigt 20 Sekunden lang, was über den Brunnen bekannt ist: Flaschen füllen, Winterbetrieb, Kosten,
 Rollstuhl, Zugang, Öffnungszeiten, Betreiber und letzte Prüfung. Was in OpenStreetMap fehlt, steht am Ende unter „Unbekannt“.
+Darunter hast du die Wahl:
 
-<img src="bilder/details.png" width="360" alt="Detailansicht mit Kosten, Rollstuhl, Betreiber und unbekannten Angaben">
+- **Favorit** speichert den Brunnen als Ort auf dem Edge.
+- **Navigation** führt dich direkt hin. Läuft schon eine Navigation, fragt der Edge vorher nach.
 
-**Noch einmal tippen,** solange die Details zu sehen sind, speichert den Brunnen als Ort auf dem Edge.
+<img src="bilder/details.png" width="360" alt="Detailansicht mit den Schaltflächen Favorit und Navigation">
 
-<img src="bilder/gespeichert.png" width="360" alt="Bestätigung: Gespeichert, Dorthin fahren: Navigation, Favoriten">
+**In kleinen Feldern** erscheint nur die Auswahl, ohne Details:
 
-## Zum Brunnen navigieren
+<img src="bilder/auswahl-klein.png" width="180" alt="Kleines Feld mit den Schaltflächen Favorit und Navigation">
 
-Ein Datenfeld darf auf dem Edge selbst keine Navigation starten. Deshalb geht es in zwei Schritten:
+**Gut zu treffen:** Es zählt nur, ob du links oder rechts tippst, die Höhe ist egal. Auch in halber Bildschirmbreite ist jede Seite gut einen Zentimeter breit.
+Tippst du nichts an, schließt sich die Ansicht von selbst.
 
-1. Brunnen mit zweimal Tippen speichern, siehe oben.
-2. Auf dem Edge **Navigation > Favoriten** öffnen, den Brunnen wählen und mit **Los!** starten.
+## Gespeicherte Brunnen
 
-Gespeicherte Brunnen bleiben auf dem Edge. Löschen kannst du sie ebenfalls unter **Navigation > Favoriten**.
+Zu einem gespeicherten Brunnen kommst du später über **Navigation > Favoriten**: Brunnen wählen und mit **Los!** starten.
+Dort kannst du ihn auch wieder löschen.
 
 ## Einstellungen
 
@@ -114,11 +118,13 @@ Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
 |---|---|---|
 | **Warnradius** | Aus oder 0,5 bis 5 km in Stufen von 0,5 km | 2 km |
 | **Saisonale im Winter** | an oder aus | aus |
+| **Auf Friedhöfen** | an oder aus | an |
 
 - **Warnradius einstellen:** Zieh den Regler, tippe auf die Leiste oder nutze **-** und **+**. **Fertig** führt zurück.
 - **Welcher Warnradius?** 2 km passen für die meisten Touren. In der Stadt sind 0,5 oder 1 km sinnvoller, in dünn besiedelten Gegenden bis zu 5 km.
 - **„Aus“** schaltet den Ton und die blaue Farbe ab. Der nächste Brunnen wird weiter angezeigt.
 - **„Saisonale im Winter“** gilt von November bis März. Bei „aus“ sind saisonale Brunnen ausgeblendet, weil sie dann meist abgestellt sind. Bei „an“ werden sie trotzdem angezeigt.
+- **„Auf Friedhöfen“:** Viele Wasserhähne auf Friedhöfen sind nur zum Gießen gedacht. Steht in OpenStreetMap nicht ausdrücklich, dass das Wasser trinkbar ist, weisen die Details darauf hin. Mit „aus“ blendest du alle Wasserstellen auf Friedhöfen aus.
 
 ## Wenn etwas nicht klappt
 
@@ -128,8 +134,9 @@ Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
 | Kein Ton | Töne am Edge einschalten: Menüsymbol, dann **System > Töne**. Prüfe auch, ob der Warnradius auf „Aus“ steht. |
 | Der Pfeil zeigt in eine unerwartete Richtung | Er zeigt die Luftlinie, nicht den Straßenverlauf. Nach dem Abbiegen braucht er einige Meter. |
 | Tippen bewirkt nichts | Details gibt es nur, wenn gerade ein Brunnen angezeigt wird. Tippe mitten auf das Feld. |
+| „Nicht gestartet“ beim Tippen auf Navigation | Speichere den Brunnen als Favorit und starte die Navigation über **Navigation > Favoriten**. |
 | „Nicht gespeichert“ | Der Edge hat den Ort nicht angenommen. Lösche nicht mehr benötigte Favoriten und versuche es erneut. |
-| Ein bekannter Brunnen fehlt | Er ist vielleicht saisonal und ausgeblendet, nicht als trinkbar eingetragen oder fehlt noch in OpenStreetMap. |
+| Ein bekannter Brunnen fehlt | Er ist vielleicht saisonal oder auf einem Friedhof und ausgeblendet, nicht als trinkbar eingetragen oder fehlt noch in OpenStreetMap. |
 
 ## Gut zu wissen
 

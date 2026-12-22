@@ -34,7 +34,8 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
   Änderung. Fällt ein Lauf aus, arbeitet der nächste alle fehlenden Tage nach. Morgens gibt es einen zweiten Versuch.
 - **Gesamtdownload:** einmal im Jahr, außerdem automatisch, wenn der Zwischenstand fehlt oder die Geofabrik
   die nötigen Änderungen nicht mehr anbietet (nach etwa vier Monaten). Von Hand: Actions → „Run workflow“ → Gesamtdownload.
-- **Kreisgrenzen** ändern sich nur mit dem Gesamtdownload.
+- **Kreisgrenzen und Friedhöfe** ändern sich nur mit dem Gesamtdownload. Brunnen auf Friedhöfen bekommen das Kennzeichen `c`,
+  weil dort viele Hähne nur zum Gießen da sind; auf der Karte lassen sie sich ausblenden.
 - **Warnung:** Sind die Daten älter als drei Tage, schlägt der Lauf fehl und GitHub verschickt eine E-Mail.
 
 ## Regeln und Lizenzen (geprüft am 21.12.2026)

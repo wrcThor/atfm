@@ -4,14 +4,14 @@ Connect-IQ-Datenfeld, das offline den nächsten Trinkbrunnen in Rheinland-Pfalz 
 
 **➜ [Benutzeranleitung](ANLEITUNG.md)**
 
-Status: Testversion, auf zwei Fahrten mit dem Edge 1050 erprobt. Der Regler für den Warnradius (bis 5 km) kam danach dazu und
-ist noch nicht gebaut und getestet.
+Status: Testversion, auf zwei Fahrten mit dem Edge 1050 erprobt. Danach dazugekommen und **noch nicht gebaut und getestet:**
+Regler für den Warnradius, Auswahl „Favorit / Navigation“, überarbeitete Alarmlogik, Kennzeichnung von Friedhöfen.
 
 ## Aufbau
 
 | Datei | Aufgabe |
 |---|---|
-| `source/FountainField.mc` | Anzeige, Antippen, Speichern als Ort |
+| `source/FountainField.mc` | Anzeige, Antippen, Auswahl „Favorit / Navigation“ |
 | `source/FountainGuide.mc` | verbindet Suche, Alarm und Fahrtrichtung (aus den eigenen Positionen) |
 | `source/FountainFinder.mc` | sucht den nächsten Brunnen in der aktuellen Kachel und ihren 8 Nachbarn |
 | `source/AlarmTracker.mc` | ein Ton je Brunnen, erkennt vorbeigefahrene Brunnen |
