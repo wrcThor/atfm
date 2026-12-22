@@ -266,3 +266,15 @@ function testChoiceSides(logger as Test.Logger) as Boolean {
         && !FountainField.rightHalf(50, 239, 480) && FountainField.rightHalf(200, 239, 480)
         && !FountainField.rightHalf(290, 239, 480) && FountainField.rightHalf(430, 239, 480);
 }
+
+(:test)
+function testConfirmedFountainsInKiedrich(logger as Test.Logger) as Boolean {
+    // Von Hand ergaenzt (build/ergaenzungen.json): beide muessen an ihrer Position gefunden werden
+    var f = new FountainFinder();
+    f.update(50.04109d, 8.08402d);
+    var a = f.name();
+    var ok = f.found && f.distance < 2.0;
+    f.update(50.04091d, 8.08450d);
+    logger.debug(a + " / " + f.name() + " dist=" + f.distance);
+    return ok && f.distance < 2.0 && !a.equals(f.name());
+}

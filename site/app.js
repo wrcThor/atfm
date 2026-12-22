@@ -112,7 +112,7 @@ function openF(f) {
   sel = f;
   const r = region(f.k), miss = GAPS.filter(k => !has(f, k));
   // Nicht oeffentliche Brunnen zeigt MapComplete nicht an
-  const inMc = !["private","permissive"].includes(f.t.access);
+  const inMc = !["private","permissive"].includes(f.t.access) && f.m !== 0;
   const t = f.t, rows = [["Kreis", esc(r?.name)]], warn = warning(f), more = links(f);
   const row = (l, v) => { if (v) rows.push([l, esc(v)]); };
   const gap = (l, v) => rows.push([l, v ? esc(v) : `<span class="miss">unbekannt</span>`]);
@@ -129,6 +129,8 @@ function openF(f) {
   row("Für Hunde", t.dog && show("dog", t.dog));
   if (f.t.operator) rows.push(["Betreiber", esc(f.t.operator)]);
   if (f.t.opening_hours) rows.push(["Öffnungszeiten", esc(f.t.opening_hours)]);
+  // Von Hand ergaenzt (build/ergaenzungen.json)
+  if (f.v) rows.push(["Bestätigt", `vor Ort, gemeldet am ${esc(f.v.split("-").reverse().join("."))}`]);
   if (f.t.check_date) rows.push(["Zuletzt geprüft", esc(f.t.check_date)]);
   $("panel").innerHTML = `<button class="back" data-go="k-${esc(f.k)}">← ${esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
@@ -136,6 +138,7 @@ function openF(f) {
     ${unsure(f) ? `<p class="note"><b>Trinkbarkeit nicht bestätigt.</b> Diese Wasserstelle liegt auf einem Friedhof, und in OpenStreetMap steht nicht ausdrücklich, ob man das Wasser trinken kann. Achte vor Ort auf Schilder.</p>` : ""}
     ${f.t.description ? `<p>${esc(f.t.description)}</p>` : ""}
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
+    ${f.v ? `<p class="note">Diesen Brunnen hat atfm.de nach einer Bestätigung vor Ort ergänzt.</p>` : ""}
     ${t.note ? `<p class="osmnote">„${esc(t.note)}“<br><small>Hinweis aus OpenStreetMap, möglicherweise veraltet</small></p>` : ""}
     ${more ? `<p>${more}</p>` : ""}
     ${inMc ? `<p><a class="btn" href="${esc(mc(f.lat, f.lon, 18, typ(f)))}" target="_blank" rel="noopener">${miss.length ? "In MapComplete ergänzen" : "In MapComplete ansehen"}</a></p>
