@@ -14,7 +14,9 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 
 ## Was ist der Vorteil?
 
-**Das Feld funktioniert auch ohne Navigation und ohne geplante Strecke.** Alle Brunnen sind auf dem Edge gespeichert, und
+> **Direkt auf dem Edge, ohne Handy, ohne Internet und ohne geplante Strecke, mit automatischem Ton.**
+
+Das Feld funktioniert auch, wenn keine Navigation läuft. Alle Brunnen sind auf dem Edge gespeichert, und
 gesucht wird immer von deiner aktuellen Position aus. Deshalb hilft es dir auch
 
 - bei spontanen Fahrten ohne Ziel,
