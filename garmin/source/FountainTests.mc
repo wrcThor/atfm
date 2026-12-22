@@ -1,10 +1,12 @@
 import Toybox.Activity;
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.Position;
 import Toybox.System;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Aufruf: monkeyc ... --unit-test, dann monkeydo <prg> edge1050 -t
 (:test)
@@ -207,28 +209,35 @@ function testFieldDrawsAllViews(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testRadiusSlider(logger as Test.Logger) as Boolean {
-    // Jede Stufe muss an ihrer eigenen Stelle der Leiste wieder herauskommen
-    for (var m = 0; m <= AlarmSettings.MAX_M; m += AlarmSettings.STEP_M) {
-        var back = RadiusView.valueAt(RadiusView.xFor(m, 480), 480);
-        logger.debug(AlarmSettings.label(m) + " -> " + back);
-        if (back != m) { return false; }
+function testRadiusSteps(logger as Test.Logger) as Boolean {
+    // Fruehere Zwischenwerte (200 m, 0,5-km-Stufen) muessen auf einer Stufe landen, nie auf "Aus"
+    var old = [0, 200, 500, 1000, 1500, 2000, 2500, 4500, 5000, 99999, -500];
+    var want = [0, 1000, 1000, 1000, 2000, 2000, 3000, 5000, 5000, 5000, 0];
+    var before = Application.Properties.getValue(AlarmSettings.KEY);
+    var ok = true;
+    for (var i = 0; i < old.size(); i++) {
+        Application.Properties.setValue(AlarmSettings.KEY, old[i]);
+        logger.debug(old[i] + " -> " + AlarmSettings.get());
+        if (AlarmSettings.get() != want[i]) { ok = false; }
     }
-    return RadiusView.valueAt(0, 480) == 0 && RadiusView.valueAt(479, 480) == 5000
-        && AlarmSettings.label(0).equals("Aus") && AlarmSettings.label(500).equals("0,5 km")
-        && AlarmSettings.label(2000).equals("2 km") && AlarmSettings.label(4500).equals("4,5 km");
+    Application.Properties.setValue(AlarmSettings.KEY, before);
+    return ok && AlarmSettings.label(0).equals("Aus") && AlarmSettings.label(2000).equals("2 km");
 }
 
 (:test)
-function testRadiusViewDraws(logger as Test.Logger) as Boolean {
-    var ref = Graphics.createBufferedBitmap({:width => 480, :height => 800});
-    var v = new RadiusView();
-    v.onUpdate((ref.get() as Graphics.BufferedBitmap).getDc());
-    v.set(99999);
-    if (v.meters != 5000) { return false; }
-    v.set(-500);
-    return v.meters == 0 && v.hit(240, 368) == :track && v.hit(100, 520) == :minus
-        && v.hit(400, 520) == :plus && v.hit(240, 700) == :done && v.hit(240, 100) == null;
+function testRadiusMenuSelects(logger as Test.Logger) as Boolean {
+    var before = Application.Properties.getValue(AlarmSettings.KEY);
+    Application.Properties.setValue(AlarmSettings.KEY, 2000);
+    var menu = new RadiusMenu();
+    var ok = menu.getItem(6) == null;
+    for (var i = 0; i <= 5; i++) {
+        var item = menu.getItem(i) as WatchUi.MenuItem;
+        if (item.getId() != i * 1000) { ok = false; }
+        var sub = item.getSubLabel();
+        if ((sub != null && sub.equals("aktiv")) != (i == 2)) { ok = false; }
+    }
+    Application.Properties.setValue(AlarmSettings.KEY, before);
+    return ok;
 }
 
 (:test)

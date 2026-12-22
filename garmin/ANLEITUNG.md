@@ -116,12 +116,12 @@ Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
 
 | Einstellung | Auswahl | Voreinstellung |
 |---|---|---|
-| **Warnradius** | Aus oder 0,5 bis 5 km in Stufen von 0,5 km | 2 km |
+| **Warnradius** | Aus, 1, 2, 3, 4 oder 5 km | 2 km |
 | **Saisonale im Winter** | an oder aus | aus |
 | **Auf Friedhöfen** | an oder aus | an |
 
-- **Warnradius einstellen:** Zieh den Regler, tippe auf die Leiste oder nutze **-** und **+**. **Fertig** führt zurück.
-- **Welcher Warnradius?** 2 km passen für die meisten Touren. In der Stadt sind 0,5 oder 1 km sinnvoller, in dünn besiedelten Gegenden bis zu 5 km.
+- **Warnradius einstellen:** Tippe auf **Warnradius** und dann auf den gewünschten Wert. Die Auswahl gilt sofort, und du kommst zurück ins Menü.
+- **Welcher Warnradius?** 2 km passen für die meisten Touren. In der Stadt ist 1 km sinnvoller, in dünn besiedelten Gegenden bis zu 5 km.
 - **„Aus“** schaltet den Ton und die blaue Farbe ab. Der nächste Brunnen wird weiter angezeigt.
 - **„Saisonale im Winter“** gilt von November bis März. Bei „aus“ sind saisonale Brunnen ausgeblendet, weil sie dann meist abgestellt sind. Bei „an“ werden sie trotzdem angezeigt.
 - **„Auf Friedhöfen“:** Viele Wasserhähne auf Friedhöfen sind nur zum Gießen gedacht. Steht in OpenStreetMap nicht ausdrücklich, dass das Wasser trinkbar ist, weisen die Details darauf hin. Mit „aus“ blendest du alle Wasserstellen auf Friedhöfen aus.

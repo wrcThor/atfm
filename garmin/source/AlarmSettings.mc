@@ -9,13 +9,13 @@ module AlarmSettings {
     const KEY_SEASONAL = "showSeasonal";
     const KEY_CEMETERY = "showCemetery";
     const DEFAULT_M = 2000;
-    const STEP_M = 500;
+    const STEP_M = 1000;
     const MAX_M = 5000;
 
     function get() as Number {
         var v = Application.Properties.getValue(KEY);
         if (!(v instanceof Number)) { return DEFAULT_M; }
-        // 200 m gab es frueher: nicht zu 0 = "Aus" runden
+        // 200 m und 500 m gab es frueher: nicht zu 0 = "Aus" runden
         return (v > 0 && v < STEP_M) ? STEP_M : snap(v);
     }
 
@@ -38,7 +38,7 @@ module AlarmSettings {
 
     function label(m as Number) as String {
         if (m == 0) { return "Aus"; }
-        return (m / 1000).toString() + (m % 1000 == 0 ? "" : ",5") + " km";
+        return (m / 1000).toString() + " km";
     }
 }
 
@@ -62,12 +62,41 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
         if (id == :radius) {
-            var view = new RadiusView();
-            WatchUi.pushView(view, new RadiusDelegate(view, item), WatchUi.SLIDE_LEFT);
+            WatchUi.pushView(new RadiusMenu(), new RadiusMenuDelegate(item), WatchUi.SLIDE_LEFT);
         } else if (id == :seasonal || id == :cemetery) {
             Application.Properties.setValue(id == :seasonal ? AlarmSettings.KEY_SEASONAL : AlarmSettings.KEY_CEMETERY,
                 (item as WatchUi.ToggleMenuItem).isEnabled());
             Application.getApp().onSettingsChanged();
         }
+    }
+}
+
+// Auswahl des Warnradius. Bewusst ein Garmin-Menue: Selbst gezeichnete Seiten werden in den
+// Einstellungen eines Datenfelds auf dem Geraet nicht neu gezeichnet (im Simulator schon).
+class RadiusMenu extends WatchUi.Menu2 {
+    function initialize() {
+        Menu2.initialize({:title => "Warnradius"});
+        var cur = AlarmSettings.get();
+        for (var m = 0; m <= AlarmSettings.MAX_M; m += AlarmSettings.STEP_M) {
+            addItem(new WatchUi.MenuItem(AlarmSettings.label(m), m == cur ? "aktiv" : null, m, null));
+        }
+        setFocus(cur / AlarmSettings.STEP_M);
+    }
+}
+
+class RadiusMenuDelegate extends WatchUi.Menu2InputDelegate {
+    private var _parent as WatchUi.MenuItem;
+
+    function initialize(parent as WatchUi.MenuItem) {
+        Menu2InputDelegate.initialize();
+        _parent = parent;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var m = item.getId() as Number;
+        Application.Properties.setValue(AlarmSettings.KEY, m);
+        Application.getApp().onSettingsChanged();
+        _parent.setSubLabel(AlarmSettings.label(m));
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }
