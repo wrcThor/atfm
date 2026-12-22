@@ -49,7 +49,6 @@ POINTS = [FOUNTAINS, "n/place=" + ",".join(sorted(PLACES))]
 BORDERS = ["r/admin_level=6"]
 # Auch Friedhoefe aendern sich selten und kommen nur aus dem Gesamtdownload
 CEMETERIES = ["wr/landuse=cemetery", "wr/amenity=grave_yard"]
-PARTS = ("punkte", "grenzen", "friedhoefe")   # Dateien je Bundesland im Zwischenstand
 
 # Tags, die die Seite anzeigt oder abfragt; der Rest bleibt in OSM.
 KEEP = {
@@ -208,12 +207,14 @@ def refresh(work, tmp):
         state = {}   # Aenderungen gar nicht erst anwenden, sie koennen selbst das Problem sein
     for name in EXTRACTS:
         info, reason, usable = state.get(name), "", True
-        if not info or not all((work / f"{name}-{x}.osm.pbf").exists() for x in PARTS):
+        if not info or not all((work / f"{name}-{x}.osm.pbf").exists() for x in ("punkte", "grenzen")):
             info, reason, usable = None, "angefordert" if force else "kein Zwischenstand", False
         else:
             age = (dt.date.today() - dt.date.fromisoformat(info["full"])).days
             if age >= MAX_AGE:
                 reason = f"letzter ist {age} Tage alt"
+            elif not (work / f"{name}-friedhoefe.osm.pbf").exists():
+                reason = "Friedhoefe fehlen"   # klappt es nicht, gibt es die Tagesaenderungen trotzdem
             try:
                 info = update(name, info, work, tmp)
                 if age >= 30 and incomplete(work / f"{name}-punkte.osm.pbf", tmp):
@@ -308,6 +309,8 @@ def load(work, tmp):
             if g["type"] == "Point" and p.get("place") in PLACES and p.get("name"):
                 places[p["@id"]] = (g["coordinates"][1], g["coordinates"][0], p["name"])
 
+        if not (work / f"{name}-friedhoefe.osm.pbf").exists():
+            continue
         cemeteries += [(bbox(ft["geometry"]), ft["geometry"]) for ft in export(work / f"{name}-friedhoefe.osm.pbf", tmp)
                        if ft["geometry"]["type"] in ("Polygon", "MultiPolygon")]
 
