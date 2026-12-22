@@ -70,7 +70,7 @@ Nach etwa 12 Metern Fahrt verschwindet der Ring.
 | Zeichen | Bedeutung |
 |---|---|
 | `*` | Nur saisonal in Betrieb, im Winter meist abgestellt |
-| `!` | Eingeschränkter Zugang (zum Beispiel nur für Kunden) oder kostenpflichtig |
+| `!` | Eingeschränkter Zugang (zum Beispiel nur für Kunden) oder kostenpflichtig, oder das Wasser ist nur bedingt trinkbar |
 
 **Meldungen**
 
@@ -134,7 +134,7 @@ Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
 ## Gut zu wissen
 
 - **Keine Garantie.** Ob ein Brunnen läuft und das Wasser trinkbar ist, siehst du erst vor Ort. Achte auf Schilder und nimm auf langen Touren eine Reserve mit.
-- **Nicht dabei** sind Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser oder stillgelegt eingetragen sind.
+- **Nicht dabei** sind Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser, stillgelegt oder defekt eingetragen sind oder bei denen ein Hinweistext dort Zweifel am Wasser nahelegt.
 - **Die Daten sind fest eingebaut.** Neue Brunnen kommen erst mit einer neuen Version des Datenfelds auf den Edge.
 - **Privatsphäre:** Das Datenfeld hat keinen Internetzugriff und sendet nichts. Deine Position verlässt den Edge dadurch nicht.
 - **Während der Fahrt** gilt: Straße vor Display. Details am besten im Stehen lesen.

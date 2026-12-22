@@ -24,14 +24,18 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # osmium-tool 1.16. Die Versionen 1.17 bis 1.19.0 (Ubuntu 26.04) ignorieren die Loeschungen
+    # der Geofabrik; ab 1.19.1 ist das behoben, dann geht auch wieder ubuntu-latest.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # nicht der Stand beim Push: ein Datenlauf davor kann neuere Daten committet haben
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       # Der Zwischenstand liegt als Datei am Release "datenstand" und wird jede Nacht ersetzt.
-      # Fehlt er, laedt fetch.py die Auszuege einmal komplett.
+      # Fehlt er oder ist er beschaedigt, laedt fetch.py die Auszuege einmal komplett.
       - name: Zwischenstand laden
         if: github.event_name != 'push'
         run: |
@@ -39,7 +43,9 @@ jobs:
             gh release download datenstand -p stand.tar.gz --clobber && break
             sleep 20
           done
-          if [ -f stand.tar.gz ]; then tar xzf stand.tar.gz; cat stand/stand.json; fi
+          if [ -f stand.tar.gz ]; then
+            tar xzf stand.tar.gz && cat stand/stand.json || { echo "::warning::Zwischenstand unlesbar"; rm -rf stand; }
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

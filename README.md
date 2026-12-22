@@ -6,6 +6,7 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 
 - `site/` – die statische Website (Leaflet, kein Server)
 - `build/fetch.py` – hält die Daten mit den täglichen Änderungen der Geofabrik aktuell (Python-Standardbibliothek, `osmium-tool`, `curl`)
+- `build/test_fetch.py` – Tests dafür, ohne Netz: `python3 build/test_fetch.py`
 - `garmin/` – Datenfeld für den Garmin Edge 1050, das die Brunnen offline anzeigt ([Anleitung](garmin/ANLEITUNG.md))
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
@@ -16,7 +17,7 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 - Online unter https://atfm.de (GitHub Pages, HTTPS). Eigene Meldungen und die OSM-Anmeldung sind nach
   Rückmeldungen aus dem Forum entfallen.
 - Als Lücke zählen `bottle`, `seasonal` und `fee`, weil MapComplete diese bei Trinkbrunnen abfragt.
-- Daten: 1.280 Brunnen in 63 Kreisen, nächtlich aktualisiert. Sind sie
+- Daten: 1.280 Brunnen in 61 von 63 Kreisen, nächtlich aktualisiert. Sind sie
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
 - Offen: weitere Rückmeldungen im Forum abwarten, später Ausweitung auf weitere Bundesländer.
 - Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
