@@ -1,3 +1,13 @@
 __pycache__/
 stand/
 stand.tar.gz
+# Garmin: Build-Ergebnisse, Schluessel, Protokolle und aufgezeichnete Fahrten nie veroeffentlichen
+garmin/fountains_*.csv
+garmin/bin/
+garmin/source/Ride*.mc
+*.prg
+*.PRG
+*.iq
+*.der
+*.fit
+*.gpx
