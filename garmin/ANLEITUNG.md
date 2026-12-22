@@ -112,7 +112,10 @@ Dort kannst du ihn auch wieder löschen.
 
 ## Einstellungen
 
-Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
+So kommst du auf dem Edge dorthin:
+
+1. Öffne die Einstellungen der Datenseite über das **Zahnrad**.
+2. Wähle **Connect IQ-Datenfelder > Trinkbrunnen**.
 
 | Einstellung | Auswahl | Voreinstellung |
 |---|---|---|
