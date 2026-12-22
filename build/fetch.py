@@ -91,6 +91,7 @@ def curl(url, dest, waits=WAIT_SMALL, limit=120):
     for n in range(len(waits) + 1):
         ip = ["--ipv4"] if n % 2 else []
         r = subprocess.run(["curl", "--silent", "--show-error", "--location", *ip, "--connect-timeout", "30",
+                            "--speed-limit", "10000", "--speed-time", "60",   # haengende Downloads abbrechen
                             "--max-time", str(limit), "--output", str(part), "--write-out", "%{http_code}", url],
                            capture_output=True, text=True)
         if r.returncode == 0 and r.stdout == "200":

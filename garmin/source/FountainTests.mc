@@ -179,7 +179,10 @@ function testFontsFitField(logger as Test.Logger) as Boolean {
         logger.debug("font " + i + " h=" + dc.getFontHeight(fonts[i]) + " asc=" + Graphics.getFontAscent(fonts[i])
             + " w(1,4)=" + dc.getTextWidthInPixels("1,4", fonts[i]) + " w(name)=" + dc.getTextWidthInPixels("Brunnen Bodenheim", fonts[i]));
     }
-    return dc.getTextWidthInPixels("Brunnen Bodenheim", Graphics.FONT_XTINY) < 468;
+    // "Navigation" muss auch in die Schaltflaeche eines halb breiten Felds passen (239 / 2 - 6 - 8)
+    var nav = dc.getTextWidthInPixels("Navigation", Graphics.FONT_XTINY);
+    logger.debug("w(Navigation)=" + nav);
+    return nav <= 105 && dc.getTextWidthInPixels("Brunnen Bodenheim", Graphics.FONT_XTINY) < 468;
 }
 
 (:test)
