@@ -1,6 +1,7 @@
 # Trinkbrunnen – Datenfeld für den Garmin Edge 1050
 
 Connect-IQ-Datenfeld, das offline den nächsten Trinkbrunnen in Rheinland-Pfalz und Hessen anzeigt und beim Annähern einen Ton gibt.
+Es funktioniert auch ohne Navigation: bei spontanen Fahrten, Umwegen und Umleitungen.
 
 **➜ [Benutzeranleitung](ANLEITUNG.md)**
 

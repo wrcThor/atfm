@@ -10,7 +10,19 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 | **Datenstand** | 21. Dezember 2026, aus OpenStreetMap |
 | **Status** | Testversion |
 
-**Inhalt:** [Das Wichtigste](#das-wichtigste-in-kürze) · [Installieren](#installieren) · [Einrichten](#auf-einer-datenseite-einrichten) · [Anzeige](#die-anzeige) · [Ton](#wann-der-ton-kommt) · [Antippen](#antippen-favorit-oder-navigation) · [Favoriten](#gespeicherte-brunnen) · [Einstellungen](#einstellungen) · [Probleme](#wenn-etwas-nicht-klappt) · [Grenzen](#gut-zu-wissen)
+**Inhalt:** [Vorteile](#was-ist-der-vorteil) · [Das Wichtigste](#das-wichtigste-in-kürze) · [Installieren](#installieren) · [Einrichten](#auf-einer-datenseite-einrichten) · [Anzeige](#die-anzeige) · [Ton](#wann-der-ton-kommt) · [Antippen](#antippen-favorit-oder-navigation) · [Favoriten](#gespeicherte-brunnen) · [Einstellungen](#einstellungen) · [Probleme](#wenn-etwas-nicht-klappt) · [Grenzen](#gut-zu-wissen)
+
+## Was ist der Vorteil?
+
+**Das Feld funktioniert auch ohne Navigation und ohne geplante Strecke.** Alle Brunnen sind auf dem Edge gespeichert, und
+gesucht wird immer von deiner aktuellen Position aus. Deshalb hilft es dir auch
+
+- bei spontanen Fahrten ohne Ziel,
+- bei ungeplanten Umwegen und Umleitungen,
+- im Funkloch oder ohne Handy.
+
+Vergleichbare Datenfelder, die wir gefunden haben, brauchen unterwegs Internet oder eine vorher geplante Strecke
+(Stand Dezember 2026).
 
 ## Das Wichtigste in Kürze
 
