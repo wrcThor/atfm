@@ -15,8 +15,8 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 ## Das Wichtigste in Kürze
 
 1. Datei `TRINKBRUNNEN.PRG` auf den Edge in den Ordner `GARMIN/Apps` kopieren.
-2. Das Feld auf einer Datenseite einfügen, am besten in voller Breite.
-3. Losfahren. Der Pfeil zeigt zum nächsten Brunnen, bei 1 km Entfernung ertönt ein Ton und das Feld wird blau.
+2. Das Feld auf einer Datenseite einfügen. Ein kleines Feld genügt; nur wenn du Details zu den Brunnen lesen möchtest, sollte es die ganze Bildschirmbreite nutzen.
+3. Losfahren. Der Pfeil zeigt zum nächsten Brunnen, bei 2 km Entfernung ertönt ein Ton und das Feld wird blau.
 4. Einmal tippen zeigt die Details. Noch einmal tippen speichert den Brunnen, damit du dorthin navigieren kannst.
 
 ## Installieren
@@ -44,8 +44,9 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 4. In der Kategorie **Connect IQ** das Feld **Trinkbrunnen** auswählen, dazu deine übrigen Felder.
 5. Mit den Pfeilen ein Layout wählen und bestätigen.
 
-**Tipp:** Drei Felder untereinander sind ein guter Kompromiss, dann sind Name und Entfernung groß genug.
-In sehr flachen oder schmalen Feldern zeigt das Datenfeld nur Pfeil und Entfernung.
+**Wie groß soll das Feld sein?**
+- **Nur Richtung und Entfernung:** Ein kleines Feld reicht. In sehr flachen oder schmalen Feldern entfällt der Name.
+- **Auch Details lesen:** Nimm die ganze Bildschirmbreite, sonst passen die Angaben beim Antippen nicht hinein. Gut geeignet sind drei Felder untereinander.
 
 ## Die Anzeige
 
@@ -80,7 +81,7 @@ Nach etwa 12 Metern Fahrt verschwindet der Ring.
 
 ## Wann der Ton kommt
 
-- **Einmal pro Brunnen,** sobald er im Warnradius liegt. Voreingestellt ist 1 km.
+- **Einmal pro Brunnen,** sobald er im Warnradius liegt. Voreingestellt sind 2 km.
 - **Mehrere Brunnen dicht beieinander:** Zwischen zwei Tönen liegt mindestens eine Minute. Kommt in dieser Zeit ein weiterer Brunnen dazu, bleibt er stumm.
 - **Vorbeigefahren:** Warst du auf 60 m heran und entfernst dich danach um mehr als 100 m, zeigt das Feld den nächsten Brunnen.
 - **Auf dem Rückweg** meldet er sich wieder, wenn du zwischendurch weiter als der doppelte Warnradius entfernt warst.
@@ -111,10 +112,11 @@ Auf dem Edge im Aktivitätsmenü unter **Datenfelder > Trinkbrunnen**:
 
 | Einstellung | Auswahl | Voreinstellung |
 |---|---|---|
-| **Warnradius** | Aus, 200 m, 500 m, 1 km, 2 km | 1 km |
+| **Warnradius** | Aus oder 0,5 bis 5 km in Stufen von 0,5 km | 2 km |
 | **Saisonale im Winter** | an oder aus | aus |
 
-- **Welcher Warnradius?** 1 km passt fürs Rennrad, 500 m oder 200 m eher für die Stadt.
+- **Warnradius einstellen:** Zieh den Regler, tippe auf die Leiste oder nutze **-** und **+**. **Fertig** führt zurück.
+- **Welcher Warnradius?** 2 km passen für die meisten Touren. In der Stadt sind 0,5 oder 1 km sinnvoller, in dünn besiedelten Gegenden bis zu 5 km.
 - **„Aus“** schaltet den Ton und die blaue Farbe ab. Der nächste Brunnen wird weiter angezeigt.
 - **„Saisonale im Winter“** gilt von November bis März. Bei „aus“ sind saisonale Brunnen ausgeblendet, weil sie dann meist abgestellt sind. Bei „an“ werden sie trotzdem angezeigt.
 

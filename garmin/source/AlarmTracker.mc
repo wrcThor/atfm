@@ -14,9 +14,9 @@ class AlarmTracker {
     static const PASS_HYST_M = 100.0;
     static const PASS_NEAR_M = 60.0;
     static const MIN_GAP_MS = 60000;
-    private const MAX_ENTRIES = 16;
+    private const MAX_ENTRIES = 40; // reicht auch fuer 5 km Radius in der Stadt
 
-    var radius as Float = 1000.0;
+    var radius as Float = 2000.0;
     var skipIds as Array<Number> = [] as Array<Number>; // vorbeigefahrene Brunnen
 
     private var _ids as Array<Number> = [] as Array<Number>;
