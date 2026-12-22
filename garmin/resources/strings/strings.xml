@@ -2,15 +2,10 @@
     <string id="AppName">Trinkbrunnen</string>
     <string id="AlarmTitle">Warnradius</string>
     <string id="AlarmOff">Aus</string>
-    <string id="Alarm500">0,5 km</string>
     <string id="Alarm1000">1 km</string>
-    <string id="Alarm1500">1,5 km</string>
     <string id="Alarm2000">2 km</string>
-    <string id="Alarm2500">2,5 km</string>
     <string id="Alarm3000">3 km</string>
-    <string id="Alarm3500">3,5 km</string>
     <string id="Alarm4000">4 km</string>
-    <string id="Alarm4500">4,5 km</string>
     <string id="Alarm5000">5 km</string>
     <string id="SeasonalTitle">Saisonale Brunnen im Winter (Nov.–März) anzeigen</string>
     <string id="CemeteryTitle">Wasserstellen auf Friedhöfen anzeigen</string>
