@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Filtert die Trinkbrunnen aus OpenStreetMap und erzeugt Connect-IQ-Ressourcen.
+
+Filterregeln (abgestimmt am 2026-12-20):
+  Ausschluss (nicht trinkbar):
+    - drinking_water=no
+    - drinking_water:legal=no
+    - Name enthält "Gießwasser"
+    - disused=yes
+  Behalten mit Markierung:
+    - Quellen (natural=spring/hot_spring)      -> Flag SPRING
+    - saisonal (seasonal != "" und != "no")     -> Flag SEASONAL
+  Behalten, nur informativ markiert:
+    - eingeschränkter Zugang (access=private/no/customers) -> Flag RESTRICTED
+    - kostenpflichtig (fee=yes)                            -> Flag FEE
+  Nahe Duplikate (<20 m) bleiben erhalten.
+
+Ausgabe (Standard: der Ordner garmin/):
+  fountains_filtered.csv        lesbare Kontrollliste
+  fountains_excluded.csv        ausgeschlossene Einträge mit Grund
+  resources/jsonData/tile_*.json  ein Kachel-Array je 0,25°-Kachel
+  resources/jsonData/fountains.xml  Ressourcen-Deklaration
+  resources/jsonData/index.json     Kachel-Index (für die App)
+  source/TileTable.mc             Kachelschlüssel -> Ressourcen-ID für Monkey C
+
+Kachelformat: flaches Integer-Array [latE5, lonE5, flags, latE5, lonE5, flags, ...]
+Namen pro Kachel in tile_*_names.json (gleiche Reihenfolge).
+
+Angaben für die Detailansicht pro Kachel in tile_*_info.json (gleiche Reihenfolge).
+
+Quelle ist die nächtlich aktualisierte Datei ../site/data/fountains.json (vorher `git pull`).
+
+Aufruf: python3 build_fountains.py [fountains.json] [ausgabeordner]
+"""
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+
+GARMIN = Path(__file__).resolve().parent.parent
+SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else GARMIN.parent / "site" / "data" / "fountains.json"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else GARMIN
+
+TILE_DEG = 0.25
+NAME_MAX = 28
+DETAIL_MAX = 60
+
+F_SPRING, F_SEASONAL, F_RESTRICTED, F_FEE = 1, 2, 4, 8
+
+
+def g(row, key):
+    return (row.get(key) or "").strip()
+
+
+def exclusion_reason(row):
+    if g(row, "drinking_water").lower() == "no":
+        return "drinking_water=no"
+    if g(row, "drinking_water:legal").lower() == "no":
+        return "drinking_water:legal=no"
+    if "gießwasser" in g(row, "name").lower():
+        return "Name Gießwasser"
+    if g(row, "disused").lower() == "yes":
+        return "disused=yes"
+    return None
+
+
+def flags_for(row):
+    f = 0
+    if g(row, "natural") in ("spring", "hot_spring"):
+        f |= F_SPRING
+    if g(row, "seasonal").lower() not in ("", "no"):
+        f |= F_SEASONAL
+    if g(row, "access").lower() in ("private", "no", "customers"):
+        f |= F_RESTRICTED
+    if g(row, "fee").lower() == "yes":
+        f |= F_FEE
+    return f
+
+
+def short_name(row, flags):
+    """Eigenname oder Art + Ort, z. B. "Brunnen Bodenheim"."""
+    name = g(row, "name")
+    if not name:
+        if flags & F_SPRING:
+            name = "Quelle"
+        elif g(row, "man_made") == "water_tap":
+            name = "Wasserhahn"
+        else:
+            name = "Brunnen"
+        place = g(row, "place").split(" (")[0]
+        if place:
+            name = f"{name} {place}"
+    return name if len(name) <= NAME_MAX else name[: NAME_MAX - 1] + "…"
+
+
+YESNO = {"yes": "ja", "no": "nein", "limited": "eingeschränkt", "customers": "nur Kunden",
+         "private": "privat", "permissive": "geduldet", "conditional": "bedingt"}
+
+
+def details(row):
+    """Alle bekannten Angaben als Zeilen für die Detailansicht; Unbekanntes steht gesammelt am Ende."""
+    known, unknown = [], []
+
+    def add(label, value, ask=True):
+        if value:
+            known.append(f"{label}: {value}")
+        elif ask:
+            unknown.append(label)
+
+    def yn(key):
+        v = g(row, key).lower()
+        return YESNO.get(v, v)
+
+    add("Flaschen füllen", yn("bottle"))
+    s = g(row, "seasonal").lower()
+    add("Im Winter", "" if not s else "in Betrieb" if s == "no" else "abgestellt")
+    f = yn("fee")
+    add("Kosten", {"ja": "kostet", "nein": "kostenlos"}.get(f, f))
+    add("Rollstuhl", yn("wheelchair"))
+    a = g(row, "access").lower()
+    add("Zugang", "" if a in ("", "yes", "public") else YESNO.get(a, a), ask=False)
+    add("Offen", g(row, "opening_hours"), ask=False)
+    addr = " ".join(x for x in (g(row, "addr:street"), g(row, "addr:city")) if x)
+    add("Adresse", addr, ask=False)
+    add("Betreiber", g(row, "operator"), ask=False)
+    add("Geprüft", g(row, "check_date") or g(row, "survey:date"), ask=False)
+    add("Info", g(row, "description"), ask=False)
+    if unknown:
+        known.append("Unbekannt: " + ", ".join(unknown))
+    return [x if len(x) <= DETAIL_MAX else x[: DETAIL_MAX - 1] + "…" for x in known]
+
+
+def tile_key(lat, lon):
+    return math.floor(lat / TILE_DEG), math.floor(lon / TILE_DEG)
+
+
+def tile_code(ty, tx):
+    """Schlüssel einer Kachel in der App: ty * 1000 + tx (gilt für 0 <= tx < 1000)."""
+    assert 0 <= tx < 1000 and ty >= 0, (ty, tx)
+    return ty * 1000 + tx
+
+
+def write_tile_table(keys, path):
+    """Erzeugt TileTable.mc: Kachelschlüssel -> Ressourcen-ID (Monkey C kennt kein loadResource per Name)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out = ["// Automatisch erzeugt von tools/build_fountains.py – nicht von Hand ändern.",
+           "import Toybox.Lang;", "", "module TileTable {", "    const TILE_DEG = %s;" % TILE_DEG, ""]
+    for fn, suffix in (("data", ""), ("names", "_names"), ("infos", "_info")):
+        out.append(f"    function {fn}(key as Number) as ResourceId or Null {{")
+        out.append("        switch (key) {")
+        for ty, tx in keys:
+            out.append(f"            case {tile_code(ty, tx)}: return Rez.JsonData.tile_{ty}_{tx}{suffix};")
+        out.append("        }")
+        out.append("        return null;")
+        out.append("    }")
+        out.append("")
+    out.append("}")
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    rows = [{**f["t"], "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
+            for f in json.loads(SRC.read_text(encoding="utf-8"))["fountains"]]
+    kept, excluded = [], []
+    for row in rows:
+        reason = exclusion_reason(row)
+        if reason:
+            excluded.append((row, reason))
+            continue
+        fl = flags_for(row)
+        kept.append({
+            "id": g(row, "id"),
+            "lat": float(row["lat"]),
+            "lon": float(row["lon"]),
+            "flags": fl,
+            "name": short_name(row, fl),
+            "info": details(row),
+        })
+
+    jd = OUT / "resources" / "jsonData"
+    jd.mkdir(parents=True, exist_ok=True)
+    for old in jd.glob("tile_*.json"):
+        old.unlink()
+
+    with (OUT / "fountains_filtered.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "lat", "lon", "name", "spring", "seasonal", "restricted", "fee"])
+        for k in kept:
+            fl = k["flags"]
+            w.writerow([k["id"], k["lat"], k["lon"], k["name"],
+                        int(bool(fl & F_SPRING)), int(bool(fl & F_SEASONAL)),
+                        int(bool(fl & F_RESTRICTED)), int(bool(fl & F_FEE))])
+    with (OUT / "fountains_excluded.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["id", "lat", "lon", "name", "grund"])
+        for row, reason in excluded:
+            w.writerow([g(row, "id"), row["lat"], row["lon"], g(row, "name"), reason])
+
+    tiles = {}
+    for k in kept:
+        tiles.setdefault(tile_key(k["lat"], k["lon"]), []).append(k)
+
+    xml = ['<resources>']
+    index = []
+    for (ty, tx), pts in sorted(tiles.items()):
+        tid = f"tile_{ty}_{tx}".replace("-", "m")
+        data = []
+        for p in pts:
+            data += [round(p["lat"] * 1e5), round(p["lon"] * 1e5), p["flags"]]
+        (jd / f"{tid}.json").write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+        (jd / f"{tid}_names.json").write_text(
+            json.dumps([p["name"] for p in pts], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        (jd / f"{tid}_info.json").write_text(
+            json.dumps(["\n".join(p["info"]) for p in pts], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        xml.append(f'    <jsonData id="{tid}_info" filename="{tid}_info.json" />')
+        xml.append(f'    <jsonData id="{tid}" filename="{tid}.json" />')
+        xml.append(f'    <jsonData id="{tid}_names" filename="{tid}_names.json" />')
+        index += [ty, tx, len(pts)]
+    (jd / "index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")
+    xml.append('    <jsonData id="tileIndex" filename="index.json" />')
+    xml.append('</resources>')
+    (jd / "fountains.xml").write_text("\n".join(xml) + "\n", encoding="utf-8")
+    write_tile_table(sorted(tiles), OUT / "source" / "TileTable.mc")
+
+    def cnt(bit):
+        return sum(1 for k in kept if k["flags"] & bit)
+
+    reasons = {}
+    for _, r in excluded:
+        reasons[r] = reasons.get(r, 0) + 1
+    largest = max(len(v) for v in tiles.values())
+    print(f"Eingelesen:     {len(rows)}")
+    print(f"Ausgeschlossen: {len(excluded)}  {reasons}")
+    print(f"Behalten:       {len(kept)}  (Quelle {cnt(F_SPRING)}, saisonal {cnt(F_SEASONAL)}, "
+          f"eingeschränkt {cnt(F_RESTRICTED)}, kostenpflichtig {cnt(F_FEE)})")
+    print(f"Kacheln:        {len(tiles)} à {TILE_DEG}°, größte Kachel {largest} Punkte")
+    print(f"Ausgabe:        {OUT}")
+
+
+if __name__ == "__main__":
+    main()

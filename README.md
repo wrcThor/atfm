@@ -6,6 +6,7 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 
 - `site/` – die statische Website (Leaflet, kein Server)
 - `build/fetch.py` – hält die Daten mit den täglichen Änderungen der Geofabrik aktuell (Python-Standardbibliothek, `osmium-tool`, `curl`)
+- `garmin/` – Datenfeld für den Garmin Edge 1050, das die Brunnen offline anzeigt ([Anleitung](garmin/ANLEITUNG.md))
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
 Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weitere folgen.

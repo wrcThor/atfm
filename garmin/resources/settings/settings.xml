@@ -1,0 +1,14 @@
+<settings>
+    <setting propertyKey="@Properties.alarmDistance" title="@Strings.AlarmTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.AlarmOff</listEntry>
+            <listEntry value="200">@Strings.Alarm200</listEntry>
+            <listEntry value="500">@Strings.Alarm500</listEntry>
+            <listEntry value="1000">@Strings.Alarm1000</listEntry>
+            <listEntry value="2000">@Strings.Alarm2000</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.hideSeasonal" title="@Strings.SeasonalTitle">
+        <settingConfig type="boolean"/>
+    </setting>
+</settings>

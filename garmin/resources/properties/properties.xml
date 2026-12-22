@@ -1,0 +1,6 @@
+<properties>
+    <!-- Warnradius in Metern; 0 = Alarm aus -->
+    <property id="alarmDistance" type="number">1000</property>
+    <!-- saisonale Brunnen von November bis Maerz ausblenden -->
+    <property id="hideSeasonal" type="boolean">true</property>
+</properties>

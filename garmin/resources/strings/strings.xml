@@ -1,0 +1,10 @@
+<strings>
+    <string id="AppName">Trinkbrunnen</string>
+    <string id="AlarmTitle">Warnradius</string>
+    <string id="AlarmOff">Aus</string>
+    <string id="Alarm200">200 m</string>
+    <string id="Alarm500">500 m</string>
+    <string id="Alarm1000">1 km</string>
+    <string id="Alarm2000">2 km</string>
+    <string id="SeasonalTitle">Saisonale Brunnen im Winter (Nov.–März) ausblenden</string>
+</strings>

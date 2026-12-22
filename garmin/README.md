@@ -1,0 +1,57 @@
+# Trinkbrunnen – Datenfeld für den Garmin Edge 1050
+
+Connect-IQ-Datenfeld, das offline den nächsten Trinkbrunnen in Rheinland-Pfalz und Hessen anzeigt und beim Annähern einen Ton gibt.
+
+**➜ [Benutzeranleitung](ANLEITUNG.md)**
+
+Status: Testversion. Zuletzt wurden nach einer Testfahrt Alarm, Richtungspfeil und Schriftgröße überarbeitet; Antippen und
+Speichern sind auf dem Gerät noch nicht erprobt.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `source/FountainField.mc` | Anzeige, Antippen, Speichern als Ort |
+| `source/FountainGuide.mc` | verbindet Suche, Alarm und Fahrtrichtung (aus den eigenen Positionen) |
+| `source/FountainFinder.mc` | sucht den nächsten Brunnen in der aktuellen Kachel und ihren 8 Nachbarn |
+| `source/AlarmTracker.mc` | ein Ton je Brunnen, erkennt vorbeigefahrene Brunnen |
+| `source/AlarmSettings.mc` | Einstellungsmenü auf dem Gerät |
+| `source/FountainTests.mc` | Unit-Tests |
+| `source/TileTable.mc`, `resources/jsonData/` | Brunnendaten in Kacheln zu 0,25°, automatisch erzeugt |
+| `tools/build_fountains.py` | erzeugt die Kacheln aus `../site/data/fountains.json` |
+
+## Bauen
+
+Voraussetzung: [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) (entwickelt mit 9.3.1) mit dem Geräteprofil Edge 1050 und ein eigener Entwicklerschlüssel.
+
+```sh
+cd garmin
+monkeyc -f monkey.jungle -d edge1050 -o TRINKBRUNNEN.PRG -y /pfad/zum/developer_key.der
+```
+
+Tests im Simulator:
+
+```sh
+monkeyc -f monkey.jungle -d edge1050 -o test.prg -y /pfad/zum/developer_key.der --unit-test
+monkeydo test.prg edge1050 -t
+```
+
+## Brunnendaten erneuern
+
+```sh
+git pull
+python3 garmin/tools/build_fountains.py
+```
+
+Danach neu bauen. Die Filterregeln stehen am Anfang des Skripts: Nicht trinkbare und stillgelegte Brunnen werden ausgelassen,
+saisonale und eingeschränkt zugängliche nur gekennzeichnet.
+
+## Fehlersuche
+
+Liegt auf dem Edge eine leere Datei `GARMIN/Apps/LOGS/TRINKBRUNNEN.TXT`, schreibt das Datenfeld ein Protokoll hinein.
+**Achtung:** Es enthält alle 10 Sekunden deine genaue Position. Lösche die Datei nach dem Test und veröffentliche sie nicht.
+
+## Lizenz der Daten
+
+Die Dateien in `resources/jsonData/` sind aus OpenStreetMap abgeleitet: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright),
+[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
