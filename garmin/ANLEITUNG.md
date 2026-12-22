@@ -21,8 +21,8 @@ gesucht wird immer von deiner aktuellen Position aus. Deshalb hilft es dir auch
 - bei ungeplanten Umwegen und Umleitungen,
 - im Funkloch oder ohne Handy.
 
-Vergleichbare Datenfelder, die wir gefunden haben, brauchen unterwegs Internet oder eine vorher geplante Strecke
-(Stand Dezember 2026).
+Vergleichbare Datenfelder, die wir gefunden haben, brauchen unterwegs Internet oder eine vorher geplante Strecke. Handy-Apps
+finden Brunnen teils auch offline, bringen sie aber nur mit einer geplanten Strecke auf den Radcomputer (Stand Dezember 2026).
 
 ## Das Wichtigste in Kürze
 
