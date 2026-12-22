@@ -41,6 +41,8 @@ function warning(f) {
     return "Laut OpenStreetMap zurzeit außer Betrieb";
   return "";
 }
+// Auf Friedhoefen sind viele Haehne nur zum Giessen da. Hinweis, solange OpenStreetMap das Wasser nicht ausdruecklich bestaetigt
+const unsure = f => !!f.c && f.t.drinking_water !== "yes" && f.t["drinking_water:legal"] !== "yes" && !warning(f);
 // Nur Links zu http(s) und zu Wikimedia Commons; Fotos werden verlinkt, nicht eingebunden (Bildrechte)
 function links(f) {
   const out = [], t = f.t, wiki = /^([a-z-]{2,12}):(.+)$/.exec(t.wikipedia || "");
@@ -52,7 +54,7 @@ function links(f) {
   return out.join(" · ");
 }
 
-let D, map, layer, markers = {}, sel = null;
+let D, map, layer, markers = {}, sel = null, showC = true;   // showC: Friedhoefe anzeigen
 // Reste der frueheren Test-Anmeldung aus dem Browser entfernen
 try { ["atfm_token","atfm_user","atfm_cs","atfm_pkce"].forEach(k => localStorage.removeItem(k)); } catch {}
 
@@ -61,7 +63,7 @@ const mc = (lat, lon, z, id) => `${MC}?z=${z}&lat=${lat.toFixed(5)}&lon=${lon.to
 
 // ---------- Darstellung ----------
 const region = id => D.regions.find(r => r.id === id);
-const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.t.drinking_water === "no" ? "Brunnen" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
+const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.c ? "Wasserstelle auf dem Friedhof" : f.t.drinking_water === "no" ? "Brunnen" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
 const sign = f => warning(f) ? "⚠ " : "";
 function pct(list) { return list.length ? Math.round(100 * list.reduce((s, f) => s + known(f), 0) / (list.length * GAPS.length)) : 0; }
 
@@ -90,15 +92,16 @@ function panelHome() {
   const worst = D.regions.filter(r => r.n >= 5).map(r => ({r, p: pct(D.fountains.filter(f => f.k === r.id))})).sort((a, b) => a.p - b.p).slice(0, 5);
   $("panel").innerHTML = `<h2 style="margin-top:0">Brunnen antippen, Lücken finden</h2>
     <p>Bei hohlen Punkten fehlen noch Angaben zu Flaschen, Winterbetrieb oder Kosten. Braune sind im Winter meist abgestellt. Bei grauen gibt es eine Warnung, zum Beispiel „kein Trinkwasser“.</p>
+    <p>${fmt(D.fountains.filter(f => f.c).length)} Einträge liegen auf Friedhöfen. Dort sind viele Hähne nur zum Gießen gedacht, deshalb kannst du sie über der Karte ausblenden.</p>
     <h3>Hier fehlt am meisten</h3><div>${worst.map(({r, p}) => `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${esc(r.name)}</span><small>${p} %</small><span class="bar"><i style="width:${p}%"></i></span></a>`).join("")}</div>
     <p class="mut">Ein Brunnen fehlt ganz? <button class="link" data-new>In MapComplete eintragen</button></p>`;
 }
 function panelRegion(id) {
   const r = region(id); if (!r) return panelHome();
   sel = null;
-  const fs = D.fountains.filter(f => f.k === id);
+  const all = D.fountains.filter(f => f.k === id), fs = all.filter(visible), hidden = all.length - fs.length;
   $("panel").innerHTML = `<button class="back" data-go="start">← Übersicht</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
-    <p class="mut">${fs.length} Brunnen · ${pct(fs)} % der Angaben vorhanden</p>
+    <p class="mut">${fs.length} Brunnen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>
     <ul class="list">${fs.map(f => { const g = GAPS.length - known(f);
       return `<li><button data-f="${esc(f.id)}">${sign(f)}${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
   $("panel").scrollTop = 0;
@@ -118,6 +121,7 @@ function openF(f) {
   gap("Im Winter", winterOff(f) ? "abgestellt" : t.seasonal && show("seasonal", t.seasonal));
   gap("Kosten", t.fee && show("fee", t.fee) + (t.charge ? ` (${t.charge})` : ""));
   if (t.access !== "yes") row("Zugang", t.access && show("access", t.access));
+  if (f.c) row("Lage", "auf einem Friedhof");
   if (t.indoor === "yes") row("Lage", "im Gebäude" + (t.level === "0" ? ", Erdgeschoss" : t.level ? `, Etage ${t.level}` : ""));
   row("Rollstuhl", t.wheelchair && show("wheelchair", t.wheelchair));
   if (!warn) row("Trinkwasser", t.drinking_water && show("drinking_water", t.drinking_water));
@@ -129,6 +133,7 @@ function openF(f) {
   $("panel").innerHTML = `<button class="back" data-go="k-${esc(f.k)}">← ${esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
     ${warn ? `<p class="warn">⚠ ${warn}</p>` : ""}
+    ${unsure(f) ? `<p class="note"><b>Trinkbarkeit nicht bestätigt.</b> Diese Wasserstelle liegt auf einem Friedhof, und in OpenStreetMap steht nicht ausdrücklich, ob man das Wasser trinken kann. Achte vor Ort auf Schilder.</p>` : ""}
     ${f.t.description ? `<p>${esc(f.t.description)}</p>` : ""}
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
     ${t.note ? `<p class="osmnote">„${esc(t.note)}“<br><small>Hinweis aus OpenStreetMap, möglicherweise veraltet</small></p>` : ""}
@@ -158,6 +163,14 @@ function style(f) {
   const c = warning(f) ? "#6b7280" : seas ? "#a8551b" : "#d6127e";
   return {radius: f === sel ? 10 : 6, color: f === sel ? "#13242e" : c, weight: f === sel ? 3 : 2, fillColor: c, fillOpacity: full ? 0.9 : 0.15};
 }
+const visible = f => showC || !f.c;
+// Friedhoefe auf Karte und in der Kreisliste ein- oder ausblenden
+function toggleC(on) {
+  showC = on;
+  for (const f of D.fountains) if (f.c) on ? layer.addLayer(markers[f.id]) : layer.removeLayer(markers[f.id]);
+  if (sel && !visible(sel)) location.hash = "k-" + sel.k;
+  else if (location.hash.startsWith("#k-")) panelRegion(decodeURIComponent(location.hash.slice(3)));
+}
 function paint(f) { markers[f.id]?.setStyle(style(f)); }
 function initMap() {
   // Mausrad erst nach einem Klick in die Karte, sonst bleibt man beim Scrollen haengen
@@ -169,12 +182,22 @@ function initMap() {
     const p = map.mouseEventToContainerPoint(e.originalEvent);
     let best = null, d = L.Browser.mobile ? 16 : 9;
     for (const f of D.fountains) {
+      if (!visible(f)) continue;
       const x = map.latLngToContainerPoint([f.lat, f.lon]).distanceTo(p);
       if (x < d) { d = x; best = f; }
     }
     if (best) location.hash = best.id;
   });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const box = L.control({position: "topright"});
+  box.onAdd = () => {
+    const d = L.DomUtil.create("div", "leaflet-bar mapopt");
+    d.innerHTML = `<label><input type="checkbox" id="cem" checked> Friedhöfe</label>`;
+    L.DomEvent.disableClickPropagation(d);
+    d.querySelector("input").addEventListener("change", e => toggleC(e.target.checked));
+    return d;
+  };
+  box.addTo(map);
   layer = L.layerGroup().addTo(map);
   for (const f of D.fountains) {
     markers[f.id] = L.circleMarker([f.lat, f.lon], style(f)).bindTooltip(sign(f) + esc(nameOf(f))).addTo(layer);
@@ -188,7 +211,7 @@ function route() {
   if (h === "mitmachen" || h === "regionen") return;
   const prev = sel; sel = null; if (prev) paint(prev);
   if (h.startsWith("k-")) { panelRegion(h.slice(2)); document.getElementById("map").scrollIntoView({behavior:"smooth"}); }
-  else if (/^[nwr]\d+$/.test(h)) { const f = D.fountains.find(x => x.id === h); if (f) { openF(f); paint(f); reveal(); } else panelHome(); }
+  else if (/^[nwr]\d+$/.test(h)) { const f = D.fountains.find(x => x.id === h); if (f) { if (!visible(f)) { $("cem").checked = true; toggleC(true); } openF(f); paint(f); reveal(); } else panelHome(); }
   else panelHome();
 }
 

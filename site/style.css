@@ -55,5 +55,6 @@ footer{color:#fff;background:rgba(8,30,70,.6);padding:20px 0;margin-top:40px;fon
 .pilot{display:inline-block;margin:4px 0 14px;padding:6px 12px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:rgba(8,30,70,.45)}
 .warn{background:#ffd84d;color:#13242e;font-weight:800;border-radius:6px;padding:10px 12px;margin:8px 0}
 .osmnote{border-left:4px solid var(--line);padding-left:12px;overflow-wrap:anywhere}
+.mapopt{background:#fff;color:#13242e;font:600 14px/1 Overpass,system-ui,sans-serif}.mapopt label{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;cursor:pointer}.mapopt input{width:18px;height:18px;margin:0;accent-color:#d6127e}
 /* Aeltere Browser ohne light-dark(), z. B. iOS vor 17.5: immer helles Design */
 @supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--sea:#bfe3ee;--land:#fbfbf2;--ink:#13242e;--mut:#4a5d68;--line:#d5dccf;--pink:#b80f6c}.glass,main.wrap{background:rgba(251,251,242,.92)}}

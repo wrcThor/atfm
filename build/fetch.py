@@ -47,6 +47,9 @@ WAIT_FULL, WAIT_SMALL = (120, 240, 360), (20, 60, 180)
 FOUNTAINS = "nwr/amenity=drinking_water"
 POINTS = [FOUNTAINS, "n/place=" + ",".join(sorted(PLACES))]
 BORDERS = ["r/admin_level=6"]
+# Auch Friedhoefe aendern sich selten und kommen nur aus dem Gesamtdownload
+CEMETERIES = ["wr/landuse=cemetery", "wr/amenity=grave_yard"]
+PARTS = ("punkte", "grenzen", "friedhoefe")   # Dateien je Bundesland im Zwischenstand
 
 # Tags, die die Seite anzeigt oder abfragt; der Rest bleibt in OSM.
 KEEP = {
@@ -131,7 +134,7 @@ def selftest(tmp):
 
 
 def full(name, work, tmp):
-    """Gesamtdownload eines Bundeslands; behaelt davon nur Brunnen, Orte und Kreisgrenzen."""
+    """Gesamtdownload eines Bundeslands; behaelt davon nur Brunnen, Orte, Kreisgrenzen und Friedhoefe."""
     pbf = tmp / f"{name}.osm.pbf"
     if not curl(f"{BASE}/{name}/{name}-latest.osm.pbf", pbf, WAIT_FULL, 1200):
         raise Offline(f"{name}: Auszug nicht gefunden")
@@ -140,6 +143,7 @@ def full(name, work, tmp):
             "timestamp": osmium("fileinfo", "-g", head + "timestamp", pbf).strip(),
             "full": dt.date.today().isoformat()}
     osmium("tags-filter", pbf, *POINTS, "-o", work / f"{name}-punkte.osm.pbf", "--overwrite")
+    osmium("tags-filter", pbf, *CEMETERIES, "-o", work / f"{name}-friedhoefe.osm.pbf", "--overwrite")
     # Fehlt ein Kreis (kaputte Grenze in OSM), bleiben die bisherigen Grenzen
     old, fresh = work / f"{name}-grenzen.osm.pbf", tmp / f"{name}-grenzen.osm.pbf"
     osmium("tags-filter", pbf, *BORDERS, "-o", fresh, "--overwrite")
@@ -204,7 +208,7 @@ def refresh(work, tmp):
         state = {}   # Aenderungen gar nicht erst anwenden, sie koennen selbst das Problem sein
     for name in EXTRACTS:
         info, reason, usable = state.get(name), "", True
-        if not info or not all((work / f"{name}-{x}.osm.pbf").exists() for x in ("punkte", "grenzen")):
+        if not info or not all((work / f"{name}-{x}.osm.pbf").exists() for x in PARTS):
             info, reason, usable = None, "angefordert" if force else "kein Zwischenstand", False
         else:
             age = (dt.date.today() - dt.date.fromisoformat(info["full"])).days
@@ -290,7 +294,7 @@ def districts(pbf, tmp):
 
 
 def load(work, tmp):
-    kreise, shapes, raw, places = {}, {}, {}, {}
+    kreise, shapes, raw, places, cemeteries = {}, {}, {}, {}, []
     for name in EXTRACTS:
         for ft in export(work / f"{name}-grenzen.osm.pbf", tmp) + export(work / f"{name}-punkte.osm.pbf", tmp):
             p, g = ft["properties"], ft["geometry"]
@@ -304,6 +308,12 @@ def load(work, tmp):
             if g["type"] == "Point" and p.get("place") in PLACES and p.get("name"):
                 places[p["@id"]] = (g["coordinates"][1], g["coordinates"][0], p["name"])
 
+        cemeteries += [(bbox(ft["geometry"]), ft["geometry"]) for ft in export(work / f"{name}-friedhoefe.osm.pbf", tmp)
+                       if ft["geometry"]["type"] in ("Polygon", "MultiPolygon")]
+
+    def on_cemetery(x, y):
+        return any(x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g) for (x1, y1, x2, y2), g in cemeteries)
+
     def locate(x, y):
         return next((k for k, ((x1, y1, x2, y2), g) in shapes.items()
                      if x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g)), None)
@@ -316,6 +326,8 @@ def load(work, tmp):
                  "t": {t: v for t, v in p.items() if t in KEEP}}
             if any(DOUBT.search(p.get(t, "")) for t in DOUBT_TAGS):
                 f["x"] = 1
+            if on_cemetery(x, y):
+                f["c"] = 1   # liegt auf einem Friedhof; oft nur ein Hahn fuer Giesskannen
             fountains.append(f)
     return kreise, fountains, [(*p, locate(p[1], p[0])) for p in places.values()]
 
