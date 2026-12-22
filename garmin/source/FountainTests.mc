@@ -82,17 +82,18 @@ function testNearbyFountainsDoNotBeepTwice(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testRearmBeyondDoubleRadius(logger as Test.Logger) as Boolean {
+function testRearmBeyondRadiusPlusMargin(logger as Test.Logger) as Boolean {
+    // 2 km Radius: erneut scharf ab 3 km (nicht erst ab 4 km)
     var t = new AlarmTracker();
-    t.radius = 1000.0;
+    t.radius = 2000.0;
     // Brunnen bei (0,0); Position in E5-Einheiten (1 E5 ~ 1,11 m), cosLat = 1
     t.step(5, 0, 0, 900.0, 0);
     t.step(5, 0, 0, 10.0, 1000);
     t.step(5, 0, 0, 120.0, 2000);
     if (t.skipIds.size() != 1) { return false; }
-    t.prune(1500.0d, 0.0d, 1.0d);  // ~1,7 km: noch gemerkt
+    t.prune(2600.0d, 0.0d, 1.0d);  // ~2,9 km: noch gemerkt
     if (t.entryCount() != 1) { return false; }
-    var changed = t.prune(1900.0d, 0.0d, 1.0d); // ~2,1 km: vergessen
+    var changed = t.prune(2800.0d, 0.0d, 1.0d); // ~3,1 km: vergessen
     if (!changed || t.entryCount() != 0 || t.skipIds.size() != 0) { return false; }
     // erneute Anfahrt piept wieder
     return t.step(5, 0, 0, 900.0, 200000);
