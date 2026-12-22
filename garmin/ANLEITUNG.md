@@ -84,7 +84,7 @@ Nach etwa 12 Metern Fahrt verschwindet der Ring.
 - **Einmal pro Brunnen,** sobald er im Warnradius liegt. Voreingestellt sind 2 km.
 - **Mehrere Brunnen dicht beieinander:** Zwischen zwei Tönen liegt mindestens eine Minute. Kommt in dieser Zeit ein weiterer Brunnen dazu, bleibt er stumm.
 - **Vorbeigefahren:** Warst du auf 60 m heran und entfernst dich danach um mehr als 100 m, zeigt das Feld den nächsten Brunnen.
-- **Auf dem Rückweg** meldet er sich wieder, wenn du zwischendurch weiter als der doppelte Warnradius entfernt warst.
+- **Auf dem Rückweg** meldet er sich wieder, wenn du zwischendurch weiter entfernt warst als der Warnradius plus 1 km, bei 2 km Warnradius also mehr als 3 km. Kehrst du früher um, bleibt er stumm und ausgeblendet.
 
 ## Antippen: Details und Speichern
 

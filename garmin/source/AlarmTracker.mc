@@ -9,10 +9,12 @@ import Toybox.Lang;
 //   nicht mehr gemeldet. (Ohne PASS_NEAR_M wuerde jede Strassenkurve, die kurz vom Brunnen
 //   wegfuehrt, ihn schon aus der Ferne als vorbei markieren. Der Wert ist bewusst klein:
 //   Wer den Brunnen noch sucht, soll die Anzeige nicht verlieren.)
-// - Erst ausserhalb des doppelten Radius wird ein Brunnen wieder vergessen (erneut scharf).
+// - Erst REARM_M ausserhalb des Warnradius wird ein Brunnen wieder vergessen (erneut scharf).
+//   Der Abstand muss > 0 sein, sonst piept ein Brunnen am Rand des Radius mehrmals.
 class AlarmTracker {
     static const PASS_HYST_M = 100.0;
     static const PASS_NEAR_M = 60.0;
+    static const REARM_M = 1000.0;
     static const MIN_GAP_MS = 60000;
     private const MAX_ENTRIES = 40; // reicht auch fuer 5 km Radius in der Stadt
 
@@ -33,12 +35,12 @@ class AlarmTracker {
         return _ids.size();
     }
 
-    // Vor der Suche: Brunnen ausserhalb des doppelten Radius vergessen.
+    // Vor der Suche: Brunnen weiter weg als Radius + REARM_M vergessen.
     // Rueckgabe: true, wenn sich skipIds geaendert hat.
     function prune(latE5 as Double, lonE5 as Double, cosLat as Double) as Boolean {
         var changed = false;
         for (var i = _ids.size() - 1; i >= 0; i--) {
-            if (radius <= 0 || FountainFinder.distM(latE5, lonE5, _lat[i], _lon[i], cosLat) > 2 * radius) {
+            if (radius <= 0 || FountainFinder.distM(latE5, lonE5, _lat[i], _lon[i], cosLat) > radius + REARM_M) {
                 changed = changed || _done[i];
                 removeAt(i);
             }
