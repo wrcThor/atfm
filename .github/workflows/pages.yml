@@ -5,7 +5,13 @@ on:
     branches: [main]
   schedule:
     - cron: "17 2 * * *"   # jede Nacht ca. 03:17 MEZ
+    - cron: "17 8 * * *"   # zweiter Versuch ca. 09:17 MEZ; ohne neue Daten passiert nichts
   workflow_dispatch:
+    inputs:
+      voll:
+        description: "Gesamtdownload erzwingen (rund 630 MB)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,11 +30,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Brunnendaten aus OpenStreetMap holen
+      # Der Zwischenstand liegt als Datei am Release "datenstand" und wird jede Nacht ersetzt.
+      # Fehlt er, laedt fetch.py die Auszuege einmal komplett.
+      - name: Zwischenstand laden
+        if: github.event_name != 'push'
+        run: |
+          for n in 1 2 3; do
+            gh release download datenstand -p stand.tar.gz --clobber && break
+            sleep 20
+          done
+          if [ -f stand.tar.gz ]; then tar xzf stand.tar.gz; cat stand/stand.json; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - name: Brunnendaten aus OpenStreetMap aktualisieren
         if: github.event_name != 'push'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
           python build/fetch.py
+        env:
+          VOLL: ${{ inputs.voll && '1' || '' }}
       - name: Geänderte Daten committen
         if: github.event_name != 'push'
         run: |
@@ -37,8 +58,20 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add site/data
             git commit -m "Daten: nächtliche Aktualisierung aus OSM"
-            git push
+            git pull --rebase && git push
           fi
+      # Erst nach dem Commit: Scheitert hier etwas, verarbeitet der naechste Lauf dieselben Tage noch einmal.
+      - name: Zwischenstand sichern
+        if: github.event_name != 'push'
+        run: |
+          tar czf stand.tar.gz stand
+          gh release view datenstand > /dev/null 2>&1 || gh release create datenstand --latest=false \
+            --title "Zwischenstand der Brunnendaten" \
+            --notes "Interner Zwischenstand für die nächtliche Aktualisierung, wird automatisch ersetzt. © OpenStreetMap-Mitwirkende, ODbL 1.0."
+          gh release upload datenstand stand.tar.gz --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - name: Name und Anschrift ins Impressum einsetzen
         run: python build/legal.py
         env:
@@ -58,3 +91,13 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  # Wird rot (und GitHub schickt eine E-Mail), wenn die Daten trotz Nachholen zu alt sind.
+  alter:
+    needs: deploy
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 build/fetch.py --alter

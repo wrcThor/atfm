@@ -5,7 +5,7 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 [MapComplete](https://mapcomplete.org/drinking_water.html). atfm.de selbst sendet nichts an OpenStreetMap.
 
 - `site/` – die statische Website (Leaflet, kein Server)
-- `build/fetch.py` – holt die Daten aus den täglichen Geofabrik-Auszügen (Python-Standardbibliothek und `osmium-tool`)
+- `build/fetch.py` – hält die Daten mit den täglichen Änderungen der Geofabrik aktuell (Python-Standardbibliothek, `osmium-tool`, `curl`)
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
 Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weitere folgen.
@@ -15,7 +15,7 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 - Online unter https://atfm.de (GitHub Pages, HTTPS). Eigene Meldungen und die OSM-Anmeldung sind nach
   Rückmeldungen aus dem Forum entfallen.
 - Als Lücke zählen `bottle`, `seasonal` und `fee`, weil MapComplete diese bei Trinkbrunnen abfragt.
-- Daten: 1.280 Brunnen in 63 Kreisen, nächtlich aus den Geofabrik-Auszügen. Sind sie
+- Daten: 1.280 Brunnen in 63 Kreisen, nächtlich aktualisiert. Sind sie
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
 - Offen: weitere Rückmeldungen im Forum abwarten, später Ausweitung auf weitere Bundesländer.
 - Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
@@ -24,6 +24,16 @@ Das Projekt ist ein Pilot für zwei Bundesländer. Bewährt er sich, sollen weit
 
 - Abstimmung mit der Community: [Vorstellung im Forum](https://community.openstreetmap.org/t/151803),
   [Projektseite im Wiki](https://wiki.openstreetmap.org/wiki/Organised_Editing/Activities/atfm.de)
+
+### So laufen die Aktualisierungen
+
+- **Jede Nacht nur die Änderungen** (rund 2 MB für beide Bundesländer) statt der kompletten Auszüge (rund 630 MB).
+- **Nachholen:** Der Zwischenstand am Release `datenstand` merkt sich je Bundesland die letzte verarbeitete
+  Änderung. Fällt ein Lauf aus, arbeitet der nächste alle fehlenden Tage nach. Morgens gibt es einen zweiten Versuch.
+- **Gesamtdownload:** einmal im Jahr, außerdem automatisch, wenn der Zwischenstand fehlt oder die Geofabrik
+  die nötigen Änderungen nicht mehr anbietet (nach etwa vier Monaten). Von Hand: Actions → „Run workflow“ → Gesamtdownload.
+- **Kreisgrenzen** ändern sich nur mit dem Gesamtdownload.
+- **Warnung:** Sind die Daten älter als drei Tage, schlägt der Lauf fehl und GitHub verschickt eine E-Mail.
 
 ## Regeln und Lizenzen (geprüft am 21.12.2026)
 
