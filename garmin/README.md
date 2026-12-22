@@ -4,8 +4,9 @@ Connect-IQ-Datenfeld, das offline den nächsten Trinkbrunnen in Rheinland-Pfalz 
 
 **➜ [Benutzeranleitung](ANLEITUNG.md)**
 
-Status: Testversion, auf zwei Fahrten mit dem Edge 1050 erprobt. Danach dazugekommen und **noch nicht gebaut und getestet:**
-Regler für den Warnradius, Auswahl „Favorit / Navigation“, überarbeitete Alarmlogik, Kennzeichnung von Friedhöfen.
+Status: Testversion, auf zwei Fahrten mit dem Edge 1050 erprobt. Danach dazugekommen, im Simulator
+getestet, aber **auf dem Gerät noch nicht erprobt:** Regler für den Warnradius, Auswahl „Favorit / Navigation“, überarbeitete
+Alarmlogik, Kennzeichnung von Friedhöfen.
 
 ## Aufbau
 

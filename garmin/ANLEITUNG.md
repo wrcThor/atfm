@@ -6,7 +6,7 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 | | |
 |---|---|
 | **Gerät** | Garmin Edge 1050 |
-| **Gebiet** | Rheinland-Pfalz und Hessen, 1.230 Brunnen |
+| **Gebiet** | Rheinland-Pfalz und Hessen, 1.223 Brunnen |
 | **Datenstand** | 21. Dezember 2026, aus OpenStreetMap |
 | **Status** | Testversion |
 
