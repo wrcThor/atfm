@@ -43,9 +43,12 @@ def world(name, broken=False, extra=()):
     lines += [node(b + i, x + dx, 50 + dy, "name=Grenzstein") for i, (dx, dy) in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)])]
     lines += [node(b + 10 + i, x + .05 + i * .04, 50.2) for i in range(20)]
     lines += [node(b + 50 + i, x + .5 + dx, 50.5 + dy, "") for i, (dx, dy) in enumerate([(0, 0), (.001, 0), (.001, .001)])]
+    # Friedhof um den ersten Brunnen (n1010 / n2010)
+    lines += [node(b + 60 + i, x + .05 + dx, 50.2 + dy, "") for i, (dx, dy) in enumerate([(-.01, -.01), (.01, -.01), (.01, .01), (-.01, .01)])]
     ring = f"n{b},n{b + 1},n{b + 2},n{b + 3}" + ("" if broken else f",n{b}")
     tri = f"n{b + 50},n{b + 51},n{b + 52},n{b + 50}"
-    lines += [f"w{b} v1 dV t{OLD} T N{ring}", f"w{b + 1} v1 dV t{OLD} T{DW} N{tri}", f"w{b + 2} v1 dV t{OLD} T N{tri}"]
+    lines += [f"w{b} v1 dV t{OLD} T N{ring}", f"w{b + 1} v1 dV t{OLD} T{DW} N{tri}", f"w{b + 2} v1 dV t{OLD} T N{tri}",
+              f"w{b + 3} v1 dV t{OLD} Tlanduse=cemetery Nn{b + 60},n{b + 61},n{b + 62},n{b + 63},n{b + 60}"]
     lines += [f"r{b} v1 dV t{OLD} Ttype=boundary,boundary=administrative,admin_level=6,name={name},"
               f"de:regionalschluessel={key} Mw{b}@outer",
               f"r{b + 1} v1 dV t{OLD} Ttype=multipolygon,{DW} Mw{b + 2}@outer"]
@@ -118,6 +121,20 @@ class Fetch(unittest.TestCase):
         before = self.out.read_bytes()
         self.run_fetch()
         self.assertEqual(self.out.read_bytes(), before)
+        self.assertEqual(self.downloads(), 0)
+
+    def test_cemetery(self):
+        self.day("hessen", 101, self.xml("create", 2900).replace('lon="7.05"', 'lon="8.055"') + self.xml("create", 2901).replace('lon="7.05"', 'lon="8.07"'))
+        self.run_fetch()
+        marked = {f["id"] for f in json.loads(self.out.read_text())["fountains"] if f.get("c")}
+        self.assertEqual(marked, {"n1010", "n2010", "n2900"})
+
+    def test_state_without_cemeteries_loads_everything_once(self):
+        for f in self.stand.glob("*-friedhoefe.osm.pbf"):
+            f.unlink()
+        self.run_fetch()
+        self.assertEqual(self.downloads(), 2)
+        self.run_fetch()
         self.assertEqual(self.downloads(), 0)
 
     def test_deleted_node_way_relation(self):
