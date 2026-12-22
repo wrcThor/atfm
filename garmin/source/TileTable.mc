@@ -24,6 +24,7 @@ module TileTable {
             case 198027: return Rez.JsonData.tile_198_27;
             case 198028: return Rez.JsonData.tile_198_28;
             case 198029: return Rez.JsonData.tile_198_29;
+            case 198030: return Rez.JsonData.tile_198_30;
             case 198031: return Rez.JsonData.tile_198_31;
             case 198032: return Rez.JsonData.tile_198_32;
             case 198033: return Rez.JsonData.tile_198_33;
@@ -91,6 +92,7 @@ module TileTable {
             case 203037: return Rez.JsonData.tile_203_37;
             case 203038: return Rez.JsonData.tile_203_38;
             case 203039: return Rez.JsonData.tile_203_39;
+            case 203040: return Rez.JsonData.tile_203_40;
             case 204035: return Rez.JsonData.tile_204_35;
             case 204036: return Rez.JsonData.tile_204_36;
             case 204037: return Rez.JsonData.tile_204_37;
@@ -129,6 +131,7 @@ module TileTable {
             case 198027: return Rez.JsonData.tile_198_27_names;
             case 198028: return Rez.JsonData.tile_198_28_names;
             case 198029: return Rez.JsonData.tile_198_29_names;
+            case 198030: return Rez.JsonData.tile_198_30_names;
             case 198031: return Rez.JsonData.tile_198_31_names;
             case 198032: return Rez.JsonData.tile_198_32_names;
             case 198033: return Rez.JsonData.tile_198_33_names;
@@ -196,6 +199,7 @@ module TileTable {
             case 203037: return Rez.JsonData.tile_203_37_names;
             case 203038: return Rez.JsonData.tile_203_38_names;
             case 203039: return Rez.JsonData.tile_203_39_names;
+            case 203040: return Rez.JsonData.tile_203_40_names;
             case 204035: return Rez.JsonData.tile_204_35_names;
             case 204036: return Rez.JsonData.tile_204_36_names;
             case 204037: return Rez.JsonData.tile_204_37_names;
@@ -234,6 +238,7 @@ module TileTable {
             case 198027: return Rez.JsonData.tile_198_27_info;
             case 198028: return Rez.JsonData.tile_198_28_info;
             case 198029: return Rez.JsonData.tile_198_29_info;
+            case 198030: return Rez.JsonData.tile_198_30_info;
             case 198031: return Rez.JsonData.tile_198_31_info;
             case 198032: return Rez.JsonData.tile_198_32_info;
             case 198033: return Rez.JsonData.tile_198_33_info;
@@ -301,6 +306,7 @@ module TileTable {
             case 203037: return Rez.JsonData.tile_203_37_info;
             case 203038: return Rez.JsonData.tile_203_38_info;
             case 203039: return Rez.JsonData.tile_203_39_info;
+            case 203040: return Rez.JsonData.tile_203_40_info;
             case 204035: return Rez.JsonData.tile_204_35_info;
             case 204036: return Rez.JsonData.tile_204_36_info;
             case 204037: return Rez.JsonData.tile_204_37_info;

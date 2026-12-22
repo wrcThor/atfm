@@ -8,6 +8,8 @@ Filterregeln (abgestimmt am 2026-12-20):
     - Name enthält "Gießwasser"
     - disused=yes oder operational_status kaputt/geschlossen
     - Freitext deutet auf "kein Trinkwasser" (Kennzeichen "x" aus build/fetch.py)
+    - Quellen und Grundwasserbrunnen, die nur drinking_water=yes tragen (Kennzeichen "e"):
+      oft nicht geprüft oder nicht zugänglich, sie stehen nur auf der Website
   Behalten mit Markierung:
     - Quellen (natural=spring/hot_spring)      -> Flag SPRING
     - im Winter abgestellt (siehe winter_off, gleiche Regel wie in site/app.js) -> Flag SEASONAL
@@ -83,6 +85,8 @@ def exclusion_reason(row):
         return "außer Betrieb"
     if row.get("x"):
         return "Hinweis auf kein Trinkwasser"
+    if row.get("e") in ("quelle", "schacht") and not row.get("v"):
+        return "Quelle oder Grundwasserbrunnen, nur auf der Website"
     return None
 
 
@@ -203,7 +207,7 @@ def write_tile_table(keys, path):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    rows = [{**f["t"], "x": f.get("x"), "c": f.get("c"), "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
+    rows = [{**f["t"], "x": f.get("x"), "c": f.get("c"), "e": f.get("e"), "v": f.get("v"), "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
             for f in json.loads(SRC.read_text(encoding="utf-8"))["fountains"]]
     kept, excluded = [], []
     for row in rows:
