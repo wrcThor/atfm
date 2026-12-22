@@ -2,10 +2,16 @@
     <setting propertyKey="@Properties.alarmDistance" title="@Strings.AlarmTitle">
         <settingConfig type="list">
             <listEntry value="0">@Strings.AlarmOff</listEntry>
-            <listEntry value="200">@Strings.Alarm200</listEntry>
             <listEntry value="500">@Strings.Alarm500</listEntry>
             <listEntry value="1000">@Strings.Alarm1000</listEntry>
+            <listEntry value="1500">@Strings.Alarm1500</listEntry>
             <listEntry value="2000">@Strings.Alarm2000</listEntry>
+            <listEntry value="2500">@Strings.Alarm2500</listEntry>
+            <listEntry value="3000">@Strings.Alarm3000</listEntry>
+            <listEntry value="3500">@Strings.Alarm3500</listEntry>
+            <listEntry value="4000">@Strings.Alarm4000</listEntry>
+            <listEntry value="4500">@Strings.Alarm4500</listEntry>
+            <listEntry value="5000">@Strings.Alarm5000</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.showSeasonal" title="@Strings.SeasonalTitle">

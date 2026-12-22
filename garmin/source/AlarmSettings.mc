@@ -7,12 +7,22 @@ import Toybox.WatchUi;
 module AlarmSettings {
     const KEY = "alarmDistance";
     const KEY_SEASONAL = "showSeasonal";
-    const DEFAULT_M = 1000;
-    const VALUES = [0, 200, 500, 1000, 2000];
+    const DEFAULT_M = 2000;
+    const STEP_M = 500;
+    const MAX_M = 5000;
 
     function get() as Number {
         var v = Application.Properties.getValue(KEY);
-        return (v instanceof Number) ? v : DEFAULT_M;
+        if (!(v instanceof Number)) { return DEFAULT_M; }
+        // 200 m gab es frueher: nicht zu 0 = "Aus" runden
+        return (v > 0 && v < STEP_M) ? STEP_M : snap(v);
+    }
+
+    // Auf die naechste Stufe runden
+    function snap(m as Number) as Number {
+        var r = (m + STEP_M / 2) / STEP_M * STEP_M;
+        if (m <= 0) { return 0; }
+        return r > MAX_M ? MAX_M : r;
     }
 
     function showSeasonal() as Boolean {
@@ -22,8 +32,7 @@ module AlarmSettings {
 
     function label(m as Number) as String {
         if (m == 0) { return "Aus"; }
-        if (m < 1000) { return m.toString() + " m"; }
-        return (m / 1000).toString() + " km";
+        return (m / 1000).toString() + (m % 1000 == 0 ? "" : ",5") + " km";
     }
 }
 
@@ -45,39 +54,11 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
         if (id == :radius) {
-            WatchUi.pushView(new AlarmMenu(), new AlarmMenuDelegate(item), WatchUi.SLIDE_LEFT);
+            var view = new RadiusView();
+            WatchUi.pushView(view, new RadiusDelegate(view, item), WatchUi.SLIDE_LEFT);
         } else if (id == :seasonal) {
             Application.Properties.setValue(AlarmSettings.KEY_SEASONAL, (item as WatchUi.ToggleMenuItem).isEnabled());
             Application.getApp().onSettingsChanged();
         }
-    }
-}
-
-// Untermenue Warnradius
-class AlarmMenu extends WatchUi.Menu2 {
-    function initialize() {
-        Menu2.initialize({:title => "Warnradius"});
-        var cur = AlarmSettings.get();
-        for (var i = 0; i < AlarmSettings.VALUES.size(); i++) {
-            var m = AlarmSettings.VALUES[i];
-            addItem(new WatchUi.MenuItem(AlarmSettings.label(m), m == cur ? "aktiv" : null, m, null));
-        }
-    }
-}
-
-class AlarmMenuDelegate extends WatchUi.Menu2InputDelegate {
-    private var _parent as WatchUi.MenuItem;
-
-    function initialize(parent as WatchUi.MenuItem) {
-        Menu2InputDelegate.initialize();
-        _parent = parent;
-    }
-
-    function onSelect(item as WatchUi.MenuItem) as Void {
-        var m = item.getId() as Number;
-        Application.Properties.setValue(AlarmSettings.KEY, m);
-        Application.getApp().onSettingsChanged();
-        _parent.setSubLabel(AlarmSettings.label(m));
-        WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }

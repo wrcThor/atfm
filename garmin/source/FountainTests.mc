@@ -196,3 +196,28 @@ function testFieldDrawsAllViews(logger as Test.Logger) as Boolean {
     }
     return true;
 }
+
+(:test)
+function testRadiusSlider(logger as Test.Logger) as Boolean {
+    // Jede Stufe muss an ihrer eigenen Stelle der Leiste wieder herauskommen
+    for (var m = 0; m <= AlarmSettings.MAX_M; m += AlarmSettings.STEP_M) {
+        var back = RadiusView.valueAt(RadiusView.xFor(m, 480), 480);
+        logger.debug(AlarmSettings.label(m) + " -> " + back);
+        if (back != m) { return false; }
+    }
+    return RadiusView.valueAt(0, 480) == 0 && RadiusView.valueAt(479, 480) == 5000
+        && AlarmSettings.label(0).equals("Aus") && AlarmSettings.label(500).equals("0,5 km")
+        && AlarmSettings.label(2000).equals("2 km") && AlarmSettings.label(4500).equals("4,5 km");
+}
+
+(:test)
+function testRadiusViewDraws(logger as Test.Logger) as Boolean {
+    var ref = Graphics.createBufferedBitmap({:width => 480, :height => 800});
+    var v = new RadiusView();
+    v.onUpdate((ref.get() as Graphics.BufferedBitmap).getDc());
+    v.set(99999);
+    if (v.meters != 5000) { return false; }
+    v.set(-500);
+    return v.meters == 0 && v.hit(240, 368) == :track && v.hit(100, 520) == :minus
+        && v.hit(400, 520) == :plus && v.hit(240, 700) == :done && v.hit(240, 100) == null;
+}
