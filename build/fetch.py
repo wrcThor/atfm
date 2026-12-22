@@ -14,12 +14,11 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.request
 from pathlib import Path
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "site" / "data" / "fountains.json"
 EXTRACTS = ["rheinland-pfalz", "hessen"]
-URL = "https://download.geofabrik.de/europe/germany/{}-latest.osm.pbf"
+URL = "https://download.geofabrik.de/europe/germany/{0}/{0}-latest.osm.pbf"
 STATES = {"06": "Hessen", "07": "Rheinland-Pfalz"}
 PLACES = {"city", "town", "village", "suburb", "quarter", "hamlet"}
 
@@ -35,27 +34,26 @@ KEEP = {
 
 
 def download(name, folder):
+    """Laedt einen Auszug mit curl: Es probiert IPv6 und IPv4 parallel und meldet die echte Fehlerursache."""
     dest = folder / f"{name}.osm.pbf"
     if dest.exists():
         return dest
     part = dest.with_suffix(".part")
-    for attempt in range(5):
-        try:
-            req = urllib.request.Request(URL.format(name), headers={"User-Agent": "atfm-build/0.2"})
-            with urllib.request.urlopen(req, timeout=120) as r, open(part, "wb") as f:
-                size = int(r.headers.get("Content-Length", 0))
-                while chunk := r.read(1 << 20):
-                    f.write(chunk)
-            if size and part.stat().st_size != size:
-                raise OSError(f"unvollstaendig: {part.stat().st_size} von {size} Bytes")
+    for attempt in range(4):
+        # Im zweiten Durchgang nur IPv4, falls IPv6 auf dem Server nicht geht
+        ip = ["--ipv4"] if attempt % 2 else []
+        r = subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", *ip,
+                            "--connect-timeout", "30", "--max-time", "1200",
+                            "--retry", "2", "--retry-delay", "30", "--retry-all-errors",
+                            "--user-agent", "atfm-build/0.3 (+https://atfm.de)",
+                            "--output", str(part), URL.format(name)], capture_output=True, text=True)
+        if r.returncode == 0 and part.stat().st_size > 100_000:
             part.rename(dest)
             return dest
-        except OSError as e:
-            print(f"{name}, Versuch {attempt + 1}: {e}", file=sys.stderr)
-            if attempt < 4:
-                time.sleep(60 * 2 ** attempt)
+        print(f"{name}, Versuch {attempt + 1}{' (nur IPv4)' if ip else ''}: curl {r.returncode} {r.stderr.strip()}", file=sys.stderr)
+        if attempt < 3:
+            time.sleep(120 * (attempt + 1))
     raise SystemExit(f"Geofabrik-Auszug {name} nicht ladbar")
-
 
 def features(name, folder):
     """Trinkbrunnen, Orte und Kreisgrenzen eines Auszugs als GeoJSON-Objekte."""
