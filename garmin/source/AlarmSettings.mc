@@ -3,7 +3,7 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 // Einstellungen: Warnradius, saisonale Brunnen im Winter und Wasserstellen auf Friedhoefen anzeigen.
-// Am Geraet: Aktivitaetsmenue > Datenfelder > Trinkbrunnen.
+// Am Geraet: Einstellungen der Datenseite (Zahnrad) > Connect IQ-Datenfelder > Trinkbrunnen.
 module AlarmSettings {
     const KEY = "alarmDistance";
     const KEY_SEASONAL = "showSeasonal";
