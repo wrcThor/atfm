@@ -1,11 +1,19 @@
 # Änderungen am Datenfeld „Trinkbrunnen“
 
-Welche Version auf deinem Edge ist, steht in den Einstellungen des Datenfelds ganz unten.
+Welche Version auf deinem Edge ist und von wann die Brunnendaten sind, steht in den Einstellungen des Datenfelds ganz unten.
 
-**So zählen die Versionen:** Die zweite Stelle steigt bei neuen oder geänderten Funktionen, die dritte bei Fehlerbehebungen und
-neuen Brunnendaten. Vor 1.0.0 ist das Datenfeld eine Testversion.
+**So liest du die Version:** `2026.12.1` ist die erste Version vom Dezember 2026, also Jahr, Monat und laufende Nummer.
+Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 
 ## Unveröffentlicht
+
+### Neu
+- Die Einstellungen zeigen Quelle und Stand der Brunnendaten.
+
+### Geändert
+- Tippen auf den Text der Details schließt sie wieder. Bisher wurde dabei gespeichert oder die Navigation gestartet.
+- Die Versionsnummer beginnt mit Jahr und Monat.
+- Das Protokoll für Tester ist kürzer und reicht jetzt für eine längere Fahrt.
 
 ## 0.3.0 – 23.12.2026
 

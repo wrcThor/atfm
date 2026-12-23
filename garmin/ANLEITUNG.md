@@ -116,8 +116,8 @@ Darunter hast du die Wahl:
 
 <img src="bilder/auswahl-klein.png" width="180" alt="Kleines Feld mit den Schaltflächen Favorit und Navigation">
 
-**Gut zu treffen:** Es zählt nur, ob du links oder rechts tippst, die Höhe ist egal. Auch in halber Bildschirmbreite ist jede Seite gut einen Zentimeter breit.
-Tippst du nichts an, schließt sich die Ansicht von selbst.
+**Wieder schließen:** Tippe auf den Text oberhalb der Schaltflächen, oder warte 20 Sekunden. In kleinen Feldern gibt es keinen Text,
+dort schließt sich die Auswahl nur von selbst. Auch in halber Bildschirmbreite ist jede Schaltfläche gut einen Zentimeter breit.
 
 ## Gespeicherte Brunnen
 
@@ -136,7 +136,8 @@ So kommst du auf dem Edge dorthin:
 | **Warnradius** | Aus, 1, 2, 3, 4 oder 5 km | 2 km |
 | **Saisonale im Winter** | an oder aus | aus |
 | **Auf Friedhöfen** | an oder aus | an |
-| **Version** | nur Anzeige, siehe [Änderungen](AENDERUNGEN.md) | – |
+| **Brunnendaten** | nur Anzeige: Quelle und Stand | – |
+| **Version** | nur Anzeige: Jahr, Monat, laufende Nummer, siehe [Änderungen](AENDERUNGEN.md) | – |
 
 - **Warnradius einstellen:** Tippe auf **Warnradius** und dann auf den gewünschten Wert. Die Auswahl gilt sofort, und du kommst zurück ins Menü.
 - **Welcher Warnradius?** 2 km passen für die meisten Touren. In der Stadt ist 1 km sinnvoller, in dünn besiedelten Gegenden bis zu 5 km.
