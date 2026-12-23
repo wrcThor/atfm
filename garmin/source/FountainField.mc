@@ -12,8 +12,7 @@ import Toybox.WatchUi;
 
 // Zeigt den naechsten Trinkbrunnen: Name, Entfernung, Richtungspfeil (Luftlinie).
 // Antippen: Angaben zum Brunnen und die Auswahl "Favorit" / "Navigation"; in kleinen Feldern nur die
-// Auswahl. Es zaehlt nur, ob links oder rechts getippt wird: Garmin dokumentiert nicht, ob sich die
-// Koordinaten auf das Feld oder den Bildschirm beziehen, und die Hoehe waere dann nicht eindeutig.
+// Auswahl. Tippen auf den Text schliesst die Angaben wieder.
 class FountainField extends WatchUi.DataField {
     private const DETAIL_MS = 20000;  // Details schliessen sich von selbst
     private const SAVED_MS = 10000;
@@ -42,11 +41,14 @@ class FountainField extends WatchUi.DataField {
     private var _tapLonE5 as Number = 0;
     private var _message as String = "";
     private var _note as Array<String> = [] as Array<String>;
-    private var _w as Number = 480;   // Breite beim letzten Zeichnen
+    private var _w as Number = 480;   // Groesse beim letzten Zeichnen
+    private var _h as Number = 800;
+    private var _choiceTop as Number = 0; // oberer Rand der Schaltflaechen, 0 = ganzes Feld
 
     function initialize() {
         DataField.initialize();
-        System.println("START version=" + WatchUi.loadResource(Rez.Strings.AppVersion));
+        log("START version=" + WatchUi.loadResource(Rez.Strings.AppVersion) + " data=" + WatchUi.loadResource(Rez.Strings.DataDate)
+            + " tones=" + System.getDeviceSettings().tonesOn);
         loadSettings();
     }
 
@@ -83,23 +85,23 @@ class FountainField extends WatchUi.DataField {
             if (Attention has :playTone) {
                 Attention.playTone(Attention.TONE_ALARM);
             }
-            System.println("ALARM id=" + _guide.finder.id + " dist=" + _guide.finder.distance.format("%.0f"));
+            log("ALARM id=" + _guide.finder.id + " d=" + _guide.finder.distance.format("%.0f")
+                + " tones=" + System.getDeviceSettings().tonesOn);
         }
         if (_guide.alarm.passedNow) {
-            System.println("PASSED");
+            log("PASSED");
         }
-        if (_ticks % 10 == 0) {
-            var st = System.getSystemStats();
-            var hd = info.currentHeading;
-            System.println("pos=" + deg[0].format("%.5f") + "," + deg[1].format("%.5f")
-                + " dist=" + _guide.finder.distance.format("%.0f") + " id=" + _guide.finder.id
-                + " course=" + _guide.courseE.format("%.2f") + "," + _guide.courseN.format("%.2f")
-                + " ahead=" + _guide.ahead().format("%.2f") + " right=" + _guide.right().format("%.2f")
-                + " rawhdg=" + (hd == null ? "-" : hd.format("%.3f"))
-                + " gps=" + (q == null ? "-" : (q as Number).toString())
-                + " tracked=" + _guide.alarm.entryCount() + " skip=" + _guide.alarm.skipIds.size()
-                + " mem=" + st.usedMemory + "/" + st.totalMemory);
+        if (_ticks % 60 == 1) {
+            log(deg[0].format("%.5f") + "," + deg[1].format("%.5f") + " d=" + _guide.finder.distance.format("%.0f")
+                + " id=" + _guide.finder.id + " a=" + _guide.ahead().format("%.1f") + " r=" + _guide.right().format("%.1f")
+                + " m=" + System.getSystemStats().usedMemory);
         }
+    }
+
+    // Der Edge behaelt nur die letzten etwa 5 bis 10 KB: Ereignisse sofort, die Position nur einmal je Minute
+    private function log(s as String) as Void {
+        var t = System.getClockTime();
+        System.println(t.hour.format("%02d") + ":" + t.min.format("%02d") + ":" + t.sec.format("%02d") + " " + s);
     }
 
     // ---------- Antippen ----------
@@ -110,12 +112,14 @@ class FountainField extends WatchUi.DataField {
             return;
         }
         if (currentMode() == MODE_DETAIL) {
-            if (rightHalf(x, _w, System.getDeviceSettings().screenWidth)) {
-                navigate();
-            } else {
+            var ds = System.getDeviceSettings();
+            var button = buttonAt(x, y, _w, _h, _choiceTop, ds.screenWidth, ds.screenHeight, getObscurityFlags());
+            _mode = button == 0 ? MODE_MAIN : MODE_SAVED;
+            if (button == 1) {
                 save();
+            } else if (button == 2) {
+                navigate();
             }
-            _mode = MODE_SAVED;
         } else if (currentMode() == MODE_SAVED) {
             _mode = MODE_MAIN;
         } else {
@@ -126,8 +130,24 @@ class FountainField extends WatchUi.DataField {
             _mode = MODE_DETAIL;
         }
         _modeSince = now;
-        System.println("TAP mode=" + _mode + " x=" + x + " y=" + y + " w=" + _w + " msg=" + _message);
+        log("TAP mode=" + _mode + " x=" + x + " y=" + y + " w=" + _w + " h=" + _h + " o=" + getObscurityFlags() + " " + _message);
         WatchUi.requestUpdate();
+    }
+
+    // Welche Schaltflaeche wurde getroffen? 0 = keine (Text), 1 = Favorit, 2 = Navigation.
+    // Garmin dokumentiert nicht, ob y ab dem Feld oder ab dem Bildschirmrand zaehlt. Ist y groesser als das
+    // Feld, zaehlt es ab dem Bildschirm; der Abstand folgt daraus, welchen Rand das Feld beruehrt.
+    static function buttonAt(x as Number, y as Number, w as Number, h as Number, top as Number,
+            screenW as Number, screenH as Number, edges as Number) as Number {
+        if (y >= h) {
+            var atTop = (edges & WatchUi.DataField.OBSCURE_TOP) != 0;
+            var atBottom = (edges & WatchUi.DataField.OBSCURE_BOTTOM) != 0;
+            y -= atTop ? 0 : (atBottom ? screenH - h : (screenH - h) / 2);
+        }
+        if (top > 0 && y < top) {
+            return 0;
+        }
+        return rightHalf(x, w, screenW) ? 2 : 1;
     }
 
     // Rechte Haelfte des Felds getroffen? Klappt mit Feld- und mit Bildschirmkoordinaten: Groesser als
@@ -179,7 +199,7 @@ class FountainField extends WatchUi.DataField {
         } catch (e) {
             _message = "Nicht gespeichert";
             _note = [_title] as Array<String>;
-            System.println("SAVE failed: " + e.getErrorMessage());
+            log("SAVE failed: " + e.getErrorMessage());
         }
     }
 
@@ -190,7 +210,7 @@ class FountainField extends WatchUi.DataField {
         try {
             ok = routeTo(tapLocation(), null);
         } catch (e) {
-            System.println("ROUTE failed: " + e.getErrorMessage());
+            log("ROUTE failed: " + e.getErrorMessage());
         }
         _message = ok ? "Navigation" : "Nicht gestartet";
         _note = [_title, ok ? "wird gestartet" : "Oder: Favorit speichern"] as Array<String>;
@@ -217,6 +237,7 @@ class FountainField extends WatchUi.DataField {
         var w = dc.getWidth();
         var h = dc.getHeight();
         _w = w;
+        _h = h;
         var bg = getBackgroundColor();
         var fg = (bg == Graphics.COLOR_BLACK) ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
         var mode = currentMode();
@@ -233,9 +254,11 @@ class FountainField extends WatchUi.DataField {
             // Details nur, wo sie lesbar sind (ab drei Feldern untereinander in voller Breite)
             if (h >= 240 && w >= 300) {
                 var bh = h >= 380 ? 110 : 80;
+                _choiceTop = h - bh;
                 drawText(dc, w, h - bh, _title, _lines);
                 drawChoice(dc, h - bh, w, bh);
             } else {
+                _choiceTop = 0;
                 drawChoice(dc, 0, w, h);
             }
         } else if (mode == MODE_SAVED) {

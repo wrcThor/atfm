@@ -291,6 +291,32 @@ function testConfirmedFountainsInKiedrich(logger as Test.Logger) as Boolean {
 (:test)
 function testVersionInSettings(logger as Test.Logger) as Boolean {
     var v = WatchUi.loadResource(Rez.Strings.AppVersion) as String;
-    var item = (new SettingsMenu()).getItem(3) as WatchUi.MenuItem;
-    return v.length() >= 5 && item.getId() == :version && v.equals(item.getSubLabel());
+    var menu = new SettingsMenu();
+    var data = menu.getItem(3) as WatchUi.MenuItem;
+    var item = menu.getItem(4) as WatchUi.MenuItem;
+    logger.debug(data.getSubLabel() + " / " + item.getSubLabel());
+    return v.length() >= 5 && item.getId() == :version && v.equals(item.getSubLabel())
+        && data.getId() == :data && (data.getSubLabel() as String).length() == 25;
+}
+
+// Tippen auf den Text schliesst die Angaben, nur die Schaltflaechen speichern oder navigieren
+(:test)
+function testTapOutsideButtons(logger as Test.Logger) as Boolean {
+    var T = WatchUi.DataField.OBSCURE_TOP;
+    var B = WatchUi.DataField.OBSCURE_BOTTOM;
+    var got = [
+        FountainField.buttonAt(100, 300, 480, 800, 690, 480, 800, T | B),  // ganzer Bildschirm: Text
+        FountainField.buttonAt(100, 750, 480, 800, 690, 480, 800, T | B),
+        FountainField.buttonAt(400, 750, 480, 800, 690, 480, 800, 0),
+        FountainField.buttonAt(400, 100, 480, 400, 290, 480, 800, B),      // unteres Feld, y ab dem Feld
+        FountainField.buttonAt(400, 350, 480, 400, 290, 480, 800, B),
+        FountainField.buttonAt(100, 500, 480, 400, 290, 480, 800, B),      // unteres Feld, y ab dem Bildschirm
+        FountainField.buttonAt(100, 750, 480, 400, 290, 480, 800, B),
+        FountainField.buttonAt(400, 500, 480, 266, 186, 480, 800, 0),      // mittleres Feld, y ab dem Bildschirm
+        FountainField.buttonAt(200, 10, 239, 100, 0, 480, 800, 0),         // kleines Feld: nur Schaltflaechen
+        FountainField.buttonAt(50, 700, 239, 100, 0, 480, 800, 0)
+    ] as Array<Number>;
+    var want = [0, 1, 2, 0, 2, 0, 1, 2, 2, 1] as Array<Number>;
+    logger.debug(got.toString());
+    return got.toString().equals(want.toString());
 }
