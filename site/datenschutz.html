@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Datenschutz – atfm.de</title><meta name="robots" content="noindex">
 <link rel="stylesheet" href="style.css"></head><body>
 <header><div class="wrap"><a class="brand" href="./">atfm<span>.de</span></a></div></header>
@@ -25,10 +25,5 @@
 <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. <b>Einer Verarbeitung auf Grundlage berechtigter Interessen kannst du jederzeit widersprechen</b>, wenn sich Gründe aus deiner besonderen Situation ergeben. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel an deinem Wohnort.</p>
 <p><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="./">Zur Karte</a></p>
 </div></section>
-<script>
-// Adresse erst beim Antippen zusammensetzen, damit sie nicht im Quelltext steht.
-document.querySelectorAll(".mail").forEach(a => a.addEventListener("click", e => {
-  e.preventDefault(); location.href = "mail" + "to:" + a.dataset.u + String.fromCharCode(64) + a.dataset.d;
-}));
-</script>
+<script src="mail.js"></script>
 </body></html>
