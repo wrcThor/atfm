@@ -36,7 +36,7 @@ Die Website zeigt ganz Deutschland. Das Datenfeld enthält zurzeit Rheinland-Pfa
 - Enthalten sind alle `amenity=drinking_water` sowie Quellen, Wasserhähne, Grundwasserbrunnen und `amenity=fountain` mit
   `drinking_water=yes` (Kennzeichen `e`), soweit sie öffentlich sind und nicht direkt neben einem vorhandenen Eintrag liegen.
   Camping- und Wohnmobilplätze, Toiletten und Wasserwerke sind nicht dabei.
-- Vor Ort bestätigte Brunnen, deren Angaben in OSM fehlen, ergänzt `build/ergaenzungen.json` (ebenfalls ODbL 1.0).
+- Alle Einträge stammen aus OpenStreetMap. `build/ergaenzungen.json` (eigene Ergänzungen) ist zurzeit leer.
   Angaben aus OSM haben Vorrang.
 
 ### So laufen die Aktualisierungen

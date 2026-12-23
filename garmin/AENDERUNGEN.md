@@ -27,7 +27,7 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 ### Neu
 - Tippen auf die Details bietet „Favorit“ und „Navigation“ zur Auswahl, in kleinen Feldern nur diese Auswahl.
 - Wasserstellen auf Friedhöfen sind gekennzeichnet und lassen sich ausblenden.
-- Rund 170 weitere Trinkwasserstellen (jetzt 1.393), darunter zwei vor Ort bestätigte Brunnen in Kiedrich.
+- Rund 170 weitere Trinkwasserstellen (jetzt 1.393).
 
 ### Geändert
 - Warnradius von 1 bis 5 km in Schritten von 1 km, Voreinstellung 2 km statt 1 km. 200 m und 500 m entfallen.

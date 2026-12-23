@@ -50,9 +50,9 @@ const unsure = f => !!f.c && f.t.drinking_water !== "yes" && f.t["drinking_water
 function caution(f) {
   if (warning(f)) return "";
   if (unsure(f)) return `<b>Trinkbarkeit nicht bestätigt.</b> Diese Wasserstelle liegt auf einem Friedhof, und in OpenStreetMap steht nicht ausdrücklich, ob man das Wasser trinken kann. Achte vor Ort auf Schilder.`;
-  if (/^(hot_)?spring$/.test(f.t.natural || "") && f.t["drinking_water:legal"] !== "yes" && !f.v)
+  if (/^(hot_)?spring$/.test(f.t.natural || "") && f.t["drinking_water:legal"] !== "yes")
     return `<b>Trinkbarkeit nicht amtlich bestätigt.</b> Das ist eine Quelle. In OpenStreetMap steht nicht, ob das Wasser amtlich geprüft ist. Achte vor Ort auf Schilder.`;
-  if (f.e === "schacht" && !f.v) return `<b>Zugang unklar.</b> Ob du an diesem Grundwasserbrunnen selbst Wasser bekommst, steht nicht in OpenStreetMap.`;
+  if (f.e === "schacht") return `<b>Zugang unklar.</b> Ob du an diesem Grundwasserbrunnen selbst Wasser bekommst, steht nicht in OpenStreetMap.`;
   return "";
 }
 // Nur Links zu http(s) und zu Wikimedia Commons; Fotos werden verlinkt, nicht eingebunden (Bildrechte)
@@ -160,22 +160,19 @@ function openF(f) {
   if (f.c) row("Lage", "auf einem Friedhof");
   if (t.indoor === "yes") row("Lage", "im Gebäude" + (t.level === "0" ? ", Erdgeschoss" : t.level ? `, Etage ${t.level}` : ""));
   row("Rollstuhl", t.wheelchair && show("wheelchair", t.wheelchair));
-  if (!warn && !f.v) row("Trinkwasser laut OpenStreetMap", t.drinking_water && show("drinking_water", t.drinking_water));
+  if (!warn) row("Trinkwasser laut OpenStreetMap", t.drinking_water && show("drinking_water", t.drinking_water));
   if (t.water_characteristic === "mineral") row("Wasser", "Mineralwasser");
   row("Für Hunde", t.dog && show("dog", t.dog));
   if (f.t.operator) rows.push(["Betreiber", esc(f.t.operator)]);
   if (f.t.opening_hours) rows.push(["Öffnungszeiten", esc(f.t.opening_hours)]);
-  // Von Hand ergaenzt (build/ergaenzungen.json)
-  if (f.v) rows.push(["Ergänzt", `von atfm.de am ${esc(f.v.split("-").reverse().join("."))}`]);
   if (f.t.check_date) rows.push(["Eintrag zuletzt bestätigt", esc(f.t.check_date)]);
   $("panel").innerHTML = `<button class="back" data-go="k-${esc(f.k)}">← ${esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
     ${warn ? `<p class="${noWater(f) ? "stop" : "warn"}">⚠ ${warn}</p>` : ""}
-    <p class="disclaimer">${warn ? "" : f.v ? "Von mir als Trinkwasserstelle ergänzt, in OpenStreetMap nicht so eingetragen. " : "In OpenStreetMap als Trinkwasserstelle eingetragen. "}Ich prüfe weder die Wasserqualität noch die Angaben. <b>Maßgeblich ist die Beschilderung vor Ort.</b> <small>Privates, kostenloses Hobbyprojekt.</small></p>
+    <p class="disclaimer">${warn ? "" : "In OpenStreetMap als Trinkwasserstelle eingetragen. "}Ich prüfe weder die Wasserqualität noch die Angaben. <b>Maßgeblich ist die Beschilderung vor Ort.</b> <small>Privates, kostenloses Hobbyprojekt.</small></p>
     ${caution(f) ? `<p class="note">${caution(f)}</p>` : ""}
     ${f.t.description ? `<p>${esc(f.t.description)}</p>` : ""}
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
-    ${f.v ? `<p class="note">Dieser Brunnen steht in OpenStreetMap ohne Angabe zum Trinkwasser. Ich habe ihn ergänzt, weil ich ihn selbst kenne. Das Wasser habe ich nicht geprüft.</p>` : ""}
     ${t.note ? `<p class="osmnote">„${esc(t.note)}“<br><small>Hinweis aus OpenStreetMap, möglicherweise veraltet</small></p>` : ""}
     ${more ? `<p>${more}</p>` : ""}
     ${inMc ? `<p><a class="btn" href="${esc(mc(f.lat, f.lon, 18, typ(f)))}" target="_blank" rel="noopener">${miss.length ? "In MapComplete ergänzen" : "In MapComplete ansehen"}</a></p>
