@@ -1,8 +1,7 @@
 # Trinkbrunnen auf dem Garmin Edge – Anleitung
 
 > **Privates, kostenloses Hobbyprojekt ohne Gewinnerzielungsabsicht.** Die Daten stammen aus OpenStreetMap.
-> Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. **Maßgeblich ist die Beschilderung vor Ort.**
-> Nutzung auf eigene Verantwortung. Ob ein eingetragener Brunnen wirklich Trinkwasser führt, kann ich nicht garantieren. Prüfe die Lage vor Ort selbst.
+> Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. Ob ein eingetragener Brunnen wirklich Trinkwasser führt, kann ich nicht garantieren. **Maßgeblich ist die Beschilderung vor Ort.** Nutzung auf eigene Verantwortung.
 
 Das Datenfeld **Trinkbrunnen** zeigt dir während der Fahrt den nächsten Trinkbrunnen: Name, Entfernung und Richtung.
 Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und ohne Internet**.
