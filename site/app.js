@@ -63,7 +63,24 @@ function links(f) {
   return out.join(" · ");
 }
 
-let D, map, layer, markers = {}, sel = null, showC = true;   // showC: Friedhoefe anzeigen
+// D.regions kommt aus index.json, D.fountains waechst mit jedem geladenen Bundesland
+let D, map, layer, areas = {}, markers = {}, sel = null, showC = true;   // showC: Friedhoefe anzeigen
+let land = "", kreis = "";   // geoeffnetes Bundesland (Schluessel wie "07") und geoeffneter Kreis
+const byId = new Map(), loading = {};
+const stateName = s => D.regions.find(r => r.id.startsWith(s))?.state;
+const ofState = s => D.regions.filter(r => r.id.startsWith(s)).sort((a, b) => a.name.localeCompare(b.name, "de"));
+async function getJson(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ": HTTP " + r.status); return r.json(); }
+// Laedt die Brunnen eines Bundeslands einmal und zeichnet sie
+function loadLand(s) {
+  return loading[s] ??= getJson(`data/land-${s}.json`).then(d => {
+    for (const f of d.fountains) {
+      D.fountains.push(f); byId.set(f.id, f);
+      markers[f.id] = L.circleMarker([f.lat, f.lon], style(f)).bindTooltip(sign(f) + esc(nameOf(f)));
+      if (visible(f)) layer.addLayer(markers[f.id]);
+    }
+  }).catch(e => { delete loading[s]; throw e; });
+}
+const failed = `<p class="warn">Die Brunnendaten konnten nicht geladen werden.</p><p><button class="link" data-reload>Noch einmal versuchen</button></p>`;
 // Reste der frueheren Test-Anmeldung aus dem Browser entfernen
 try { ["atfm_token","atfm_user","atfm_cs","atfm_pkce"].forEach(k => localStorage.removeItem(k)); } catch {}
 
@@ -76,49 +93,56 @@ const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.e === "
 const sign = f => warning(f) ? "⚠ " : "";
 function pct(list) { return list.length ? Math.round(100 * list.reduce((s, f) => s + known(f), 0) / (list.length * GAPS.length)) : 0; }
 
+const sum = (list, k) => list.reduce((s, r) => s + r[k], 0);
+const share = list => { const n = sum(list, "n"); return n ? Math.round(100 * sum(list, "k") / (n * GAPS.length)) : 0; };
+const bar = p => `<span class="bar" title="${p} % der Angaben vorhanden"><i style="width:${p}%"></i></span>`;
+const rowLand = s => { const l = ofState(s); return `<a class="reg" href="#l-${s}"><span class="nm">${esc(l[0].state)}</span><small>${fmt(sum(l, "n"))}</small>${bar(share(l))}</a>`; };
+const rowKreis = r => `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${esc(r.name)}</span><small>${fmt(r.n)}</small>${bar(share([r]))}</a>`;
+
 function renderFigs() {
-  const all = D.fountains, gapsB = all.filter(f => !has(f, "bottle")).length, done = all.filter(f => known(f) === GAPS.length).length;
+  const all = D.regions, n = sum(all, "n");
   $("figs").innerHTML = [
-    [fmt(all.length), "Trinkwasserstellen"],
-    [fmt(D.regions.filter(r => r.n).length), "Kreise und Städte"],
-    [fmt(gapsB), "ohne Angabe zur Flaschenfüllung", "acc"],
-    [fmt(done), "mit allen Angaben"],
+    [fmt(n), "Trinkwasserstellen"],
+    [fmt(all.filter(r => r.n).length), "Kreise und Städte"],
+    [fmt(n - sum(all, "b")), "ohne Angabe zur Flaschenfüllung", "acc"],
+    [fmt(sum(all, "v")), "mit allen Angaben"],
   ].map(([b, s, c]) => `<div class="${c || ""}"><b>${b}</b><span>${s}</span></div>`).join("");
   const d = new Date(D.generated);
   $("stamp").textContent = "Stand der Daten: " + d.toLocaleString("de-DE", {dateStyle:"medium", timeStyle:"short"});
 }
-function renderRegions() {
-  const by = {};
-  for (const r of D.regions) if (r.n) (by[r.state] ??= []).push(r);
-  $("regions").innerHTML = Object.entries(by).map(([st, rs]) =>
-    `<h3 class="state">${esc(st)} <small>${fmt(rs.reduce((s, r) => s + r.n, 0))} Wasserstellen</small></h3><div class="rgrid">` +
-    rs.map(r => { const p = pct(D.fountains.filter(f => f.k === r.id));
-      return `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${esc(r.name)}</span><small>${r.n}</small><span class="bar" title="${p} % vollständig"><i style="width:${p}%"></i></span></a>`; }).join("") +
-    `</div>`).join("");
+const searchBox = `<label class="search" for="q">Kreis oder Stadt suchen<input id="q" type="search" autocomplete="off" placeholder="z. B. Rheingau"></label><div id="hits"></div>`;
+function search(q) {
+  q = q.trim().toLowerCase();
+  const hits = q ? D.regions.filter(r => r.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, "de")) : [];
+  $("hits").innerHTML = !q ? "" : hits.length ? hits.slice(0, 30).map(rowKreis).join("") : `<p class="mut">Kein Kreis und keine kreisfreie Stadt mit diesem Namen. Kleinere Orte findest du über ihren Landkreis.</p>`;
+  $("lands").hidden = !!q;
 }
 function panelHome() {
-  sel = null;
-  const worst = D.regions.filter(r => r.n >= 5).map(r => ({r, p: pct(D.fountains.filter(f => f.k === r.id))})).sort((a, b) => a.p - b.p).slice(0, 5);
-  $("panel").innerHTML = `<h2 style="margin-top:0">Brunnen antippen, Lücken finden</h2>
-    <p>Bei hohlen Punkten fehlen noch Angaben zu Flaschen, Winterbetrieb oder Kosten. Braune sind im Winter meist abgestellt. Bei grauen gibt es eine Warnung, zum Beispiel „kein Trinkwasser“.</p>
-    <p>${fmt(D.fountains.filter(f => f.c).length)} Einträge liegen auf Friedhöfen. Dort sind viele Hähne nur zum Gießen gedacht, deshalb kannst du sie über der Karte ausblenden.</p>
-    <h3>Hier fehlt am meisten</h3><div>${worst.map(({r, p}) => `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${esc(r.name)}</span><small>${p} %</small><span class="bar"><i style="width:${p}%"></i></span></a>`).join("")}</div>
+  const states = [...new Set(D.regions.map(r => r.id.slice(0, 2)))].sort((a, b) => stateName(a).localeCompare(stateName(b), "de"));
+  $("panel").innerHTML = `<h2 style="margin-top:0">Bundesland wählen</h2>
+    <p class="mut">Tippe auf die Karte oder in die Liste. Farbe und Balken zeigen, wie vollständig die Angaben zu Flaschen, Winterbetrieb und Kosten sind.</p>
+    <div class="keyrow">${keyHtml()}</div>${searchBox}<div id="lands">${states.map(rowLand).join("")}</div>
     <p class="mut">Ein Brunnen fehlt ganz? <button class="link" data-new>In MapComplete eintragen</button></p>`;
+  $("panel").scrollTop = 0;
+}
+function panelLand(s) {
+  const l = ofState(s), n = sum(l, "n");
+  $("panel").innerHTML = `<button class="back" data-go="start">← Alle Bundesländer</button><h2 style="margin-top:4px">${esc(l[0].state)}</h2>
+    <p class="mut">${fmt(n)} Wasserstellen · ${share(l)} % der Angaben vorhanden · ${l.length === 1 ? "1 Stadt" : l.length + " Kreise und Städte"}</p>
+    <div>${l.map(rowKreis).join("")}</div>`;
+  $("panel").scrollTop = 0;
 }
 function panelRegion(id) {
-  const r = region(id); if (!r) return panelHome();
-  sel = null;
+  const r = region(id);
   const all = D.fountains.filter(f => f.k === id), fs = all.filter(visible), hidden = all.length - fs.length;
-  $("panel").innerHTML = `<button class="back" data-go="start">← Übersicht</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
+  $("panel").innerHTML = `<button class="back" data-go="l-${esc(id.slice(0, 2))}">← ${esc(r.state)}</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
     <p class="mut">${fs.length} Wasserstellen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>
+    ${all.length ? `<p class="mut">Hohle Punkte: Angaben fehlen. Braun: im Winter meist abgestellt. Grau: Warnung, zum Beispiel „kein Trinkwasser“.${all.some(f => f.c) ? " Auf Friedhöfen sind viele Hähne nur zum Gießen gedacht." : ""}</p>` : `<p>In OpenStreetMap ist hier noch keine Trinkwasserstelle eingetragen. Kennst du eine? <button class="link" data-new>In MapComplete eintragen</button></p>`}
     <ul class="list">${fs.map(f => { const g = GAPS.length - known(f);
       return `<li><button data-f="${esc(f.id)}">${sign(f)}${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
   $("panel").scrollTop = 0;
-  const b = L.latLngBounds(fs.map(f => [f.lat, f.lon]));
-  if (b.isValid()) map.fitBounds(b, {padding:[30, 30], maxZoom:14});
 }
 function openF(f) {
-  sel = f;
   const r = region(f.k), miss = GAPS.filter(k => !has(f, k));
   // Nicht oeffentliche Brunnen zeigt MapComplete nicht an
   const inMc = !["private","permissive"].includes(f.t.access) && f.m !== 0;
@@ -165,7 +189,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-new]") && map) { const c = map.getCenter(); open(mc(c.lat, c.lng, Math.max(map.getZoom(), 12)), "_blank", "noopener"); }
   const go = e.target.closest("[data-go]"); if (go) location.hash = go.dataset.go;
   // Bereits offener Kreis: Der Hash aendert sich nicht, deshalb selbst anzeigen
-  const a = e.target.closest('a[href^="#k-"]'); if (a && a.hash === location.hash) route();
+  const a = e.target.closest('a[href^="#k-"],a[href^="#l-"]'); if (a && a.hash === location.hash) route();
   const fb = e.target.closest("[data-f]"); if (fb) location.hash = fb.dataset.f;
 });
 
@@ -181,15 +205,16 @@ function toggleC(on) {
   showC = on;
   for (const f of D.fountains) if (f.c) on ? layer.addLayer(markers[f.id]) : layer.removeLayer(markers[f.id]);
   if (sel && !visible(sel)) location.hash = "k-" + sel.k;
-  else if (location.hash.startsWith("#k-")) panelRegion(decodeURIComponent(location.hash.slice(3)));
+  else if (kreis && !sel) panelRegion(kreis);
 }
 function paint(f) { markers[f.id]?.setStyle(style(f)); }
 function initMap() {
   // Mausrad erst nach einem Klick in die Karte, sonst bleibt man beim Scrollen haengen
-  map = L.map("map", {preferCanvas: true, scrollWheelZoom: false, minZoom: 6}).setView([50.1, 8.3], 8);
+  map = L.map("map", {preferCanvas: true, scrollWheelZoom: false, minZoom: 5, zoomSnap: 0.5}).fitBounds(GERMANY);
   map.getContainer().addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
   map.on("click", e => {
     map.scrollWheelZoom.enable();
+    if (!detail()) return;   // in der Uebersicht reagieren die Kreisflaechen
     // Naechster Brunnen in Fingerbreite; nicht e.containerPoint, das setzt Leaflet auf den getroffenen Punkt
     const p = map.mouseEventToContainerPoint(e.originalEvent);
     let best = null, d = L.Browser.mobile ? 16 : 9;
@@ -210,35 +235,109 @@ function initMap() {
     return d;
   };
   box.addTo(map);
-  layer = L.layerGroup().addTo(map);
-  for (const f of D.fountains) {
-    markers[f.id] = L.circleMarker([f.lat, f.lon], style(f)).bindTooltip(sign(f) + esc(nameOf(f))).addTo(layer);
+  const key = L.control({position: "bottomleft"});
+  key.onAdd = () => {
+    const d = L.DomUtil.create("div", "leaflet-bar mapkey");
+    d.innerHTML = keyHtml();
+    return d;
+  };
+  key.addTo(map);
+  layer = L.layerGroup();
+  for (const r of D.regions) {
+    const rings = (D.shapes[r.id] || []).map(outline);
+    if (!rings.length) continue;
+    // Jeder Ring einzeln; ausgeschnittene Staedte liegen als eigene Flaeche darueber
+    areas[r.id] = L.polygon(rings, areaStyle(r)).bindTooltip(`${esc(r.name)}: ${fmt(r.n)} Wasserstellen, ${share([r])} % der Angaben`, {sticky: true})
+      .on("click", () => { if (!detail()) go(r.id.startsWith(land) && land ? "k-" + r.id : "l-" + r.id.slice(0, 2)); }).addTo(map);
   }
+  map.on("moveend", update);
+}
+const keyHtml = () => "<b>Angaben vorhanden</b>" + STEPS.map(([c, , t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
+const GERMANY = [[47.27, 5.87], [55.06, 15.04]];
+const STEPS = [["#f7c9e1", 8, "unter 8 %"], ["#ee8fc0", 16, "8 bis 15 %"], ["#d6127e", 28, "16 bis 27 %"], ["#7d0a4a", 101, "ab 28 %"], ["#9aa7ad", 0, "keine Wasserstellen"]];
+// Tausendstelgrad, erster Punkt absolut, danach Unterschiede (build/kreise.py)
+function outline(flat) {
+  let a = 0, b = 0; const out = [];
+  for (let i = 0; i < flat.length; i += 2) out.push([(a += flat[i]) / 1000, (b += flat[i + 1]) / 1000]);
+  return out;
+}
+// Einzelne Brunnen statt farbiger Flaechen: ab Zoom 9 oder wenn ein Kreis offen ist
+const detail = () => map.getZoom() >= 9 || (!!kreis && map.getZoom() >= 7);
+function areaStyle(r) {
+  if (map && detail()) return {color: "#13242e", weight: r.id === kreis ? 3 : 1, opacity: r.id === kreis ? 0.9 : 0.35, fillOpacity: 0};
+  const p = share([r]), c = r.n ? STEPS.find(s => p < s[1])[0] : STEPS[4][0], other = land && !r.id.startsWith(land);
+  return {color: "#fff", weight: 1, opacity: other ? 0.4 : 1, fillColor: c, fillOpacity: other ? 0.2 : 0.85};
+}
+// Nach jeder Bewegung: passende Ansicht zeigen und die sichtbaren Bundeslaender nachladen
+function update() {
+  const d = detail();
+  for (const r of D.regions) areas[r.id]?.setStyle(areaStyle(r));
+  document.querySelector(".mapkey").hidden = d;
+  document.querySelector(".mapopt").hidden = !d;
+  if (d !== map.hasLayer(layer)) d ? layer.addTo(map) : layer.remove();
+  if (!d) return;
+  const view = map.getBounds(), need = new Set();
+  for (const r of D.regions) if (areas[r.id] && view.intersects(areas[r.id].getBounds())) need.add(r.id.slice(0, 2));
+  for (const s of need) loadLand(s).catch(e => console.error(e));
+}
+const go = h => { if (location.hash === "#" + h) route(); else location.hash = h; };
+function fit(ids) {
+  const b = L.latLngBounds([]);
+  for (const i of ids) if (areas[i]) b.extend(areas[i].getBounds());
+  if (b.isValid()) map.fitBounds(b, {padding: [12, 12]});
 }
 
-// ---------- Routing ueber #k-<kreis> und #<osm-id> ----------
-function route() {
+// ---------- Routing ueber #l-<land>, #k-<kreis> und #<osm-id> ----------
+let turn = 0;
+async function route() {
   let h = "";
   try { h = decodeURIComponent(location.hash.slice(1)); } catch {}   // z. B. "#%"
   if (h === "mitmachen" || h === "regionen") return;
-  const prev = sel; sel = null; if (prev) paint(prev);
-  if (h.startsWith("k-")) { panelRegion(h.slice(2)); document.getElementById("map").scrollIntoView({behavior:"smooth"}); }
-  else if (/^[nwr]\d+$/.test(h)) { const f = D.fountains.find(x => x.id === h); if (f) { if (!visible(f)) { $("cem").checked = true; toggleC(true); } openF(f); paint(f); reveal(); } else panelHome(); }
-  else panelHome();
+  const me = ++turn, prev = sel; sel = null; if (prev) paint(prev);
+  const toMap = () => $("map").scrollIntoView({behavior: "smooth"});
+  const wait = () => { $("panel").textContent = "Brunnen werden geladen …"; };
+  try {
+    if (h.startsWith("k-") && region(h.slice(2))) {
+      kreis = h.slice(2); land = kreis.slice(0, 2);
+      if (!loading[land]) wait();
+      fit([kreis]); update(); toMap();
+      await loadLand(land); if (me !== turn) return;
+      return panelRegion(kreis);
+    }
+    if (/^[nwr]\d+$/.test(h)) {
+      // Direkter Link: Das Bundesland steht nicht in der Adresse, deshalb zur Not alle laden
+      if (!byId.has(h)) { wait(); await Promise.all([...new Set(D.regions.filter(r => r.n).map(r => r.id.slice(0, 2)))].map(loadLand)); if (me !== turn) return; }
+      const f = byId.get(h);
+      if (f) {
+        kreis = f.k; land = f.k.slice(0, 2); sel = f;
+        if (!visible(f)) { $("cem").checked = true; toggleC(true); }
+        openF(f); update(); paint(f); return reveal();
+      }
+    }
+    kreis = "";
+    if (/^l-\d\d$/.test(h) && stateName(h.slice(2))) {
+      land = h.slice(2); panelLand(land); fit(ofState(land).map(r => r.id)); update(); return toMap();
+    }
+    const back = land; land = ""; panelHome(); if (back) map.fitBounds(GERMANY); update();
+  } catch (e) {
+    console.error(e);
+    if (me === turn) $("panel").innerHTML = failed;
+  }
 }
+
+document.addEventListener("input", e => { if (e.target.id === "q") search(e.target.value); });
 
 (async () => {
   $("panel").textContent = "Brunnen werden geladen …";
   try {
-    const r = await fetch("data/fountains.json");
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    D = await r.json();
+    const [index, k] = await Promise.all([getJson("data/index.json"), getJson("data/kreise.json")]);
+    D = {...index, shapes: k.shapes, fountains: []};
   } catch (e) {
     console.error(e);
-    $("panel").innerHTML = `<p class="warn">Die Brunnendaten konnten nicht geladen werden.</p><p><button class="link" data-reload>Noch einmal versuchen</button></p>`;
+    $("panel").innerHTML = failed;
     return;
   }
-  renderFigs(); renderRegions(); initMap(); panelHome(); route();
+  renderFigs(); initMap(); panelHome(); route();
   addEventListener("hashchange", route);
 })();
 }

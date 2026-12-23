@@ -21,6 +21,7 @@ Aufruf: fetch.py [Zieldatei]        Daten aktualisieren
 Umgebungsvariable STAND_DIR: Ordner fuer den Zwischenstand (Vorgabe: stand/)
 """
 import datetime as dt
+import hashlib
 import json
 import math
 import os
@@ -31,6 +32,9 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kreise as borders   # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "fountains.json"
@@ -489,8 +493,23 @@ def main():
             raise SystemExit(f"Geofabrik nicht erreichbar: {e}")
         kreise, fountains, places = load(work, tmp)
         write(kreise, fountains, places, stamp)
+        shapes(work, tmp)
         shutil.rmtree(STAND, ignore_errors=True)
         shutil.copytree(work, STAND)
+
+
+def shapes(work, tmp):
+    """Umrisse der Kreise fuer die Uebersichtskarte, nur wenn sich die Grenzen geaendert haben."""
+    dest, digest = OUT.with_name("kreise.json"), hashlib.sha256()
+    files = [work / f"{name}-grenzen.osm.pbf" for name in EXTRACTS]
+    for f in files:
+        digest.update(f.read_bytes())
+    if dest.exists() and json.loads(dest.read_text(encoding="utf-8"))["source"] == digest.hexdigest():
+        return
+    geoms = {district(ft): ft["geometry"] for f in files for ft in export(f, tmp, AREAS)}
+    geoms.pop(None, None)
+    borders.write(dest, digest.hexdigest(), geoms)
+    print(f"Umrisse von {len(geoms)} Kreisen -> {dest}")
 
 
 def write(kreise, fountains, places, stamp):

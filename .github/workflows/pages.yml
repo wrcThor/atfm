@@ -78,6 +78,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+      - name: Daten für die Website aufteilen
+        run: python build/teilen.py
       - name: Name und Anschrift ins Impressum einsetzen
         run: python build/legal.py
         env:

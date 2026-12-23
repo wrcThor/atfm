@@ -11,3 +11,6 @@ garmin/source/Ride*.mc
 *.der
 *.fit
 *.gpx
+# entsteht vor jeder Veroeffentlichung aus fountains.json
+site/data/index.json
+site/data/land-*.json
