@@ -7,6 +7,8 @@ neuen Brunnendaten. Vor 1.0.0 ist das Datenfeld eine Testversion.
 
 ## Unveröffentlicht
 
+## 0.3.0 – 23.12.2026
+
 ### Neu
 - Die Versionsnummer steht in den Einstellungen des Datenfelds und am Anfang des Protokolls.
 
