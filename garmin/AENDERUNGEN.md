@@ -7,6 +7,8 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 
 ## Unveröffentlicht
 
+## 2026.12.1 – 23.12.2026
+
 ### Neu
 - Die Einstellungen zeigen Quelle und Stand der Brunnendaten.
 
