@@ -53,6 +53,10 @@ saisonale und eingeschränkt zugängliche nur gekennzeichnet.
 Liegt auf dem Edge eine leere Datei `GARMIN/Apps/LOGS/TRINKBRUNNEN.TXT`, schreibt das Datenfeld ein Protokoll hinein.
 **Achtung:** Es enthält alle 10 Sekunden deine genaue Position. Lösche die Datei nach dem Test und veröffentliche sie nicht.
 
+## Lizenz des Programmcodes
+
+[PolyForm Noncommercial 1.0.0](../LICENSE.md), nur für nicht kommerzielle Zwecke.
+
 ## Lizenz der Daten
 
 Die Dateien in `resources/jsonData/` sind aus OpenStreetMap abgeleitet: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright),
