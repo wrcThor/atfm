@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       voll:
-        description: "Gesamtdownload erzwingen (rund 630 MB)"
+        description: "Gesamtdownload erzwingen (rund 4,9 GB)"
         type: boolean
         default: false
 
