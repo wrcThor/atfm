@@ -287,3 +287,10 @@ function testConfirmedFountainsInKiedrich(logger as Test.Logger) as Boolean {
     logger.debug(a + " / " + f.name() + " dist=" + f.distance);
     return ok && f.distance < 2.0 && !a.equals(f.name());
 }
+
+(:test)
+function testVersionInSettings(logger as Test.Logger) as Boolean {
+    var v = WatchUi.loadResource(Rez.Strings.AppVersion) as String;
+    var item = (new SettingsMenu()).getItem(3) as WatchUi.MenuItem;
+    return v.length() >= 5 && item.getId() == :version && v.equals(item.getSubLabel());
+}

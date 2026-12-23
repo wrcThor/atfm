@@ -46,6 +46,7 @@ class FountainField extends WatchUi.DataField {
 
     function initialize() {
         DataField.initialize();
+        System.println("START version=" + WatchUi.loadResource(Rez.Strings.AppVersion));
         loadSettings();
     }
 
