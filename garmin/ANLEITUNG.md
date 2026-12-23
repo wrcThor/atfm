@@ -1,5 +1,8 @@
 # Trinkbrunnen auf dem Garmin Edge – Anleitung
 
+> **Privates, kostenloses Hobbyprojekt ohne Gewinnerzielungsabsicht.** Die Daten stammen aus OpenStreetMap.
+> Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. **Maßgeblich ist die Beschilderung vor Ort.**
+
 Das Datenfeld **Trinkbrunnen** zeigt dir während der Fahrt den nächsten Trinkbrunnen: Name, Entfernung und Richtung.
 Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und ohne Internet**.
 
@@ -159,7 +162,7 @@ So kommst du auf dem Edge dorthin:
 
 ## Gut zu wissen
 
-- **Keine Garantie.** Ob ein Brunnen läuft und das Wasser trinkbar ist, siehst du erst vor Ort. Achte auf Schilder und nimm auf langen Touren eine Reserve mit.
+- **Keine Garantie.** Ob ein Brunnen läuft und ob sein Wasser zum Trinken gedacht ist, zeigt nur die Beschilderung vor Ort. Bist du unsicher, trink das Wasser nicht. Nimm auf langen Touren eine Reserve mit.
 - **Quellen und Grundwasserbrunnen**, die in OpenStreetMap nur den Zusatz „Trinkwasser: ja“ haben, stehen auf [atfm.de](https://atfm.de), aber nicht im Datenfeld. Oft wird das Wasser dort nicht geprüft, oder du kommst nicht heran.
 - **Nicht dabei** sind außerdem Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser, stillgelegt oder defekt eingetragen sind oder bei denen ein Hinweistext dort Zweifel am Wasser nahelegt.
 - **Die Daten sind fest eingebaut.** Neue Brunnen kommen erst mit einer neuen Version des Datenfelds auf den Edge.

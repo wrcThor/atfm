@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Alle Trinkbrunnen für morgen</title>
-<meta name="description" content="Trinkbrunnen in ganz Deutschland auf einer Karte, nach Bundesländern und Kreisen sortiert. Finde heraus, wo Angaben fehlen, und ergänze sie in OpenStreetMap.">
+<meta name="description" content="In OpenStreetMap eingetragene Trinkwasserstellen in ganz Deutschland auf einer Karte. Privates Hobbyprojekt, Wasser und Angaben sind nicht geprüft. Finde heraus, wo Angaben fehlen, und ergänze sie in OpenStreetMap.">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -15,11 +15,12 @@
   <div class="wrap">
     <div class="herotext">
       <h1>Alle Trinkbrunnen für morgen</h1>
-      <p class="lead">Brunnen, Wasserhähne und Quellen in ganz Deutschland, die in OpenStreetMap als Trinkwasserstelle eingetragen sind, dazu einzelne vor Ort bestätigte. Bei vielen fehlt, ob man Flaschen füllen kann oder ob sie im Winter laufen. Hier siehst du, wo Angaben fehlen. Ergänzen kannst du sie mit MapComplete direkt in OpenStreetMap, das hilft auch vielen anderen Karten und Apps.</p>
+      <p class="lead">Brunnen, Wasserhähne und Quellen in ganz Deutschland, die in OpenStreetMap als Trinkwasserstelle eingetragen sind, dazu einzelne von mir ergänzte. Bei vielen fehlt, ob man Flaschen füllen kann oder ob sie im Winter laufen. Hier siehst du, wo Angaben fehlen. Ergänzen kannst du sie mit MapComplete direkt in OpenStreetMap, das hilft auch vielen anderen Karten und Apps.</p>
       <div class="figs" id="figs"></div>
     </div>
   </div>
 </section>
+<section class="wrap" id="hinweis" aria-label="Wichtiger Hinweis"><p class="disclaimer"><b>Privates, kostenloses Hobbyprojekt ohne Gewinnerzielungsabsicht.</b> Die Daten stammen aus <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. <b>Maßgeblich ist die Beschilderung vor Ort.</b></p></section>
 <main class="wrap" id="regionen">
   <div id="map" aria-label="Karte der Trinkbrunnen"></div>
   <aside id="panel"></aside>
@@ -38,7 +39,7 @@
       <h2>Warum OpenStreetMap?</h2>
       <p>OpenStreetMap ist die freie Weltkarte, die von Menschen wie dir gepflegt wird. Was dort eingetragen ist, können Fahrrad-Navis, Wander-Apps und diese Seite nutzen.</p>
       <p>Diese Seite übernimmt in der Regel einmal pro Nacht, was sich in OpenStreetMap geändert hat, aus den frei angebotenen <a href="https://download.geofabrik.de/">Daten der Geofabrik</a>. atfm.de selbst sendet nichts an OpenStreetMap.</p>
-      <p><b>Keine Garantie.</b> Ob ein Brunnen läuft und das Wasser trinkbar ist, siehst du erst vor Ort. Achte auf Schilder.</p>
+      <p><b>Keine Garantie.</b> Ob ein Brunnen läuft und ob sein Wasser zum Trinken gedacht ist, zeigt nur die Beschilderung vor Ort. Fehlt ein Schild oder bist du unsicher, trink das Wasser nicht.</p>
       <p>Neuen Brunnen entdeckt? <button class="link" data-new>In MapComplete eintragen</button></p>
     </div>
   </div>
