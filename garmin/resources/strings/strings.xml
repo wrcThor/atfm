@@ -1,5 +1,6 @@
 <strings>
     <string id="AppName">Trinkbrunnen</string>
+    <string id="AppVersion">0.2.0</string>
     <string id="AlarmTitle">Warnradius</string>
     <string id="AlarmOff">Aus</string>
     <string id="Alarm1000">1 km</string>

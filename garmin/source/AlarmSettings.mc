@@ -51,6 +51,7 @@ class SettingsMenu extends WatchUi.Menu2 {
             :seasonal, AlarmSettings.showSeasonal(), null));
         addItem(new WatchUi.ToggleMenuItem("Auf Friedhöfen", "oft nur zum Gießen",
             :cemetery, AlarmSettings.showCemetery(), null));
+        addItem(new WatchUi.MenuItem("Version", WatchUi.loadResource(Rez.Strings.AppVersion) as String, :version, null));
     }
 }
 
