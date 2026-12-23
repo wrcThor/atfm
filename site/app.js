@@ -29,11 +29,14 @@ const has = (f, k) => !!f.t[k] || (k === "seasonal" && winterOff(f)) || (k === "
 const known = f => GAPS.filter(k => has(f, k)).length;
 const art = f => [...new Set(["fountain","natural","man_made"].map(k => LABEL[k][f.t[k]]).filter(Boolean))].join(", ");
 
+// In OpenStreetMap ausdruecklich kein Trinkwasser. Gleiche Regel wie not_drinkable in garmin/tools/build_fountains.py
+const tag = (f, k) => (f.t[k] || "").trim().toLowerCase();
+const noWater = f => ["no", "legal:no"].includes(tag(f, "drinking_water")) || tag(f, "drinking_water:legal") === "no";
 // Warnung ganz oben, wenn OpenStreetMap das Wasser nicht als Trinkwasser fuehrt oder der Brunnen defekt ist
 function warning(f) {
-  const d = f.t.drinking_water, l = f.t["drinking_water:legal"];
-  if (d === "no") return "In OpenStreetMap als „kein Trinkwasser“ eingetragen";
-  if (l === "no") return "Laut OpenStreetMap nicht amtlich als Trinkwasser ausgewiesen";
+  const d = tag(f, "drinking_water");
+  if (d === "no") return "Nicht trinken! In OpenStreetMap als „kein Trinkwasser“ eingetragen";
+  if (noWater(f)) return "Nicht trinken! Laut OpenStreetMap nicht amtlich als Trinkwasser ausgewiesen";
   if (d === "untreated") return "In OpenStreetMap als „unbehandelt“ eingetragen";
   if (d === "conditional") return "In OpenStreetMap als „nur bedingt Trinkwasser“ eingetragen";
   if (f.x) return "Laut einem Hinweis in OpenStreetMap möglicherweise kein Trinkwasser";
@@ -89,8 +92,8 @@ const mc = (lat, lon, z, id) => `${MC}?z=${z}&lat=${lat.toFixed(5)}&lon=${lon.to
 
 // ---------- Darstellung ----------
 const region = id => D.regions.find(r => r.id === id);
-const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.e === "schacht" ? "Grundwasserbrunnen" : f.c ? "Wasserstelle auf dem Friedhof" : f.e === "hahn" ? "Wasserhahn" : f.t.drinking_water === "no" ? "Brunnen" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
-const sign = f => warning(f) ? "⚠ " : "";
+const nameOf = f => f.t.name || (f.t.natural === "spring" ? "Quelle" : f.e === "schacht" ? "Grundwasserbrunnen" : f.c ? "Wasserstelle auf dem Friedhof" : f.e === "hahn" ? "Wasserhahn" : noWater(f) ? "Brunnen" : "Trinkbrunnen") + (f.o ? " in " + f.o : "");
+const sign = f => noWater(f) ? "⚠ Kein Trinkwasser: " : warning(f) ? "⚠ " : "";
 function pct(list) { return list.length ? Math.round(100 * list.reduce((s, f) => s + known(f), 0) / (list.length * GAPS.length)) : 0; }
 
 const sum = (list, k) => list.reduce((s, r) => s + r[k], 0);
@@ -102,7 +105,7 @@ const rowKreis = r => `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${
 function renderFigs() {
   const all = D.regions, n = sum(all, "n");
   $("figs").innerHTML = [
-    [fmt(n), "Trinkwasserstellen"],
+    [fmt(n), "eingetragene Wasserstellen"],
     [fmt(all.filter(r => r.n).length), "Kreise und Städte"],
     [fmt(n - sum(all, "b")), "ohne Angabe zur Flaschenfüllung", "acc"],
     [fmt(sum(all, "v")), "mit allen Angaben"],
@@ -137,7 +140,7 @@ function panelRegion(id) {
   const all = D.fountains.filter(f => f.k === id), fs = all.filter(visible), hidden = all.length - fs.length;
   $("panel").innerHTML = `<button class="back" data-go="l-${esc(id.slice(0, 2))}">← ${esc(r.state)}</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
     <p class="mut">${fs.length} Wasserstellen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>
-    ${all.length ? `<p class="mut">Hohle Punkte: Angaben fehlen. Braun: im Winter meist abgestellt. Grau: Warnung, zum Beispiel „kein Trinkwasser“.${all.some(f => f.c) ? " Auf Friedhöfen sind viele Hähne nur zum Gießen gedacht." : ""}</p>` : `<p>In OpenStreetMap ist hier noch keine Trinkwasserstelle eingetragen. Kennst du eine? <button class="link" data-new>In MapComplete eintragen</button></p>`}
+    ${all.length ? `<p class="mut">Hohle Punkte: Angaben fehlen. Braun: im Winter meist abgestellt. Grau mit ⚠: Warnung, zum Beispiel „kein Trinkwasser“.${all.some(f => f.c) ? " Auf Friedhöfen sind viele Hähne nur zum Gießen gedacht." : ""}</p>` : `<p>In OpenStreetMap ist hier noch keine Trinkwasserstelle eingetragen. Kennst du eine? <button class="link" data-new>In MapComplete eintragen</button></p>`}
     <ul class="list">${fs.map(f => { const g = GAPS.length - known(f);
       return `<li><button data-f="${esc(f.id)}">${sign(f)}${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
   $("panel").scrollTop = 0;
@@ -157,21 +160,22 @@ function openF(f) {
   if (f.c) row("Lage", "auf einem Friedhof");
   if (t.indoor === "yes") row("Lage", "im Gebäude" + (t.level === "0" ? ", Erdgeschoss" : t.level ? `, Etage ${t.level}` : ""));
   row("Rollstuhl", t.wheelchair && show("wheelchair", t.wheelchair));
-  if (!warn) row("Trinkwasser", t.drinking_water && show("drinking_water", t.drinking_water));
+  if (!warn && !f.v) row("Trinkwasser laut OpenStreetMap", t.drinking_water && show("drinking_water", t.drinking_water));
   if (t.water_characteristic === "mineral") row("Wasser", "Mineralwasser");
   row("Für Hunde", t.dog && show("dog", t.dog));
   if (f.t.operator) rows.push(["Betreiber", esc(f.t.operator)]);
   if (f.t.opening_hours) rows.push(["Öffnungszeiten", esc(f.t.opening_hours)]);
   // Von Hand ergaenzt (build/ergaenzungen.json)
-  if (f.v) rows.push(["Bestätigt", `vor Ort, gemeldet am ${esc(f.v.split("-").reverse().join("."))}`]);
-  if (f.t.check_date) rows.push(["Zuletzt geprüft", esc(f.t.check_date)]);
+  if (f.v) rows.push(["Ergänzt", `von atfm.de am ${esc(f.v.split("-").reverse().join("."))}`]);
+  if (f.t.check_date) rows.push(["Eintrag zuletzt bestätigt", esc(f.t.check_date)]);
   $("panel").innerHTML = `<button class="back" data-go="k-${esc(f.k)}">← ${esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
-    ${warn ? `<p class="warn">⚠ ${warn}</p>` : ""}
+    ${warn ? `<p class="${noWater(f) ? "stop" : "warn"}">⚠ ${warn}</p>` : ""}
+    <p class="disclaimer">${warn ? "" : f.v ? "Von mir als Trinkwasserstelle ergänzt, in OpenStreetMap nicht so eingetragen. " : "In OpenStreetMap als Trinkwasserstelle eingetragen. "}Ich prüfe weder die Wasserqualität noch die Angaben. <b>Maßgeblich ist die Beschilderung vor Ort.</b> <small>Privates, kostenloses Hobbyprojekt.</small></p>
     ${caution(f) ? `<p class="note">${caution(f)}</p>` : ""}
     ${f.t.description ? `<p>${esc(f.t.description)}</p>` : ""}
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
-    ${f.v ? `<p class="note">Diesen Brunnen hat atfm.de nach einer Bestätigung vor Ort ergänzt.</p>` : ""}
+    ${f.v ? `<p class="note">Dieser Brunnen steht in OpenStreetMap ohne Angabe zum Trinkwasser. Ich habe ihn ergänzt, weil ich ihn selbst kenne. Das Wasser habe ich nicht geprüft.</p>` : ""}
     ${t.note ? `<p class="osmnote">„${esc(t.note)}“<br><small>Hinweis aus OpenStreetMap, möglicherweise veraltet</small></p>` : ""}
     ${more ? `<p>${more}</p>` : ""}
     ${inMc ? `<p><a class="btn" href="${esc(mc(f.lat, f.lon, 18, typ(f)))}" target="_blank" rel="noopener">${miss.length ? "In MapComplete ergänzen" : "In MapComplete ansehen"}</a></p>
