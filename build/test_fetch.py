@@ -95,7 +95,7 @@ class Fetch(unittest.TestCase):
         (self.geo / "log").write_text("")
         r = subprocess.run([sys.executable, "-c", START, FETCH, self.out], capture_output=True, text=True,
                            env={**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}",
-                                "GEO": str(self.geo), "STAND_DIR": str(self.stand), "VOLL": "",
+                                "GEO": str(self.geo), "STAND_DIR": str(self.stand), "VOLL": "", "EXTRACTS": "rheinland-pfalz hessen",
                                 "EXTRA_FILE": str(self.dir / "extra.json"), **env})
         self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr)
         return r.stdout + r.stderr

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Haelt die Trinkbrunnen in Rheinland-Pfalz und Hessen aus OpenStreetMap aktuell
+"""Haelt die Trinkbrunnen in Deutschland aus OpenStreetMap aktuell
 und schreibt sie, nach Bundesland und Kreis gruppiert, nach site/data/fountains.json.
 
 Quelle ist die Geofabrik (keine Overpass-API: die oeffentlichen Server sind oft
 ueberlastet und nicht fuer automatische Abrufe gedacht). Normalerweise werden nur die
 taeglichen Aenderungen geladen und auf einen kleinen Zwischenstand angewendet. Der
-Zwischenstand merkt sich je Bundesland die Nummer der letzten verarbeiteten Aenderung;
+Zwischenstand merkt sich je Auszug die Nummer der letzten verarbeiteten Aenderung;
 fehlgeschlagene Tage holt deshalb der naechste Lauf nach.
 
-Ein Gesamtdownload (rund 630 MB) findet nur statt, wenn
+Ein Gesamtdownload (rund 4,9 GB) findet nur statt, wenn
   - es keinen Zwischenstand gibt oder VOLL=1 gesetzt ist,
   - der letzte Gesamtdownload aelter als MAX_AGE Tage ist,
   - Aenderungen fehlen, weil die Geofabrik sie nicht mehr anbietet (etwa vier Monate),
@@ -22,6 +22,7 @@ Umgebungsvariable STAND_DIR: Ordner fuer den Zwischenstand (Vorgabe: stand/)
 """
 import datetime as dt
 import json
+import math
 import os
 import re
 import shutil
@@ -36,9 +37,22 @@ OUT = ROOT / "site" / "data" / "fountains.json"
 STAND = Path(os.environ.get("STAND_DIR") or ROOT / "stand")
 # Von Hand bestaetigte Trinkwasserstellen, deren Angaben in OSM fehlen oder unvollstaendig sind.
 EXTRA = Path(os.environ.get("EXTRA_FILE") or ROOT / "build" / "ergaenzungen.json")
-EXTRACTS = ["rheinland-pfalz", "hessen"]
-BASE = "https://download.geofabrik.de/europe/germany"
-STATES = {"06": "Hessen", "07": "Rheinland-Pfalz"}
+# "germany" oder einzelne Bundeslaender (die Tests benutzen zwei davon)
+EXTRACTS = os.environ.get("EXTRACTS", "germany").split()
+BASE = "https://download.geofabrik.de/europe"
+STATES = {"01": "Schleswig-Holstein", "02": "Hamburg", "03": "Niedersachsen", "04": "Bremen", "05": "Nordrhein-Westfalen",
+          "06": "Hessen", "07": "Rheinland-Pfalz", "08": "Baden-Württemberg", "09": "Bayern", "10": "Saarland", "11": "Berlin",
+          "12": "Brandenburg", "13": "Mecklenburg-Vorpommern", "14": "Sachsen", "15": "Sachsen-Anhalt", "16": "Thüringen"}
+CITY_STATES = ("02", "11")   # Hamburg und Berlin haben keine Kreise, dort gilt die Landesgrenze
+# Kreisfreie Staedte nach dem Kreisschluessel
+CITIES = set("""
+01001 01002 01003 01004 02000 03101 03102 03103 03401 03402 03403 03404 03405 04011 04012 05111 05112 05113 05114 05116
+05117 05119 05120 05122 05124 05314 05315 05316 05512 05513 05515 05711 05911 05913 05914 05915 05916 06411 06412 06413
+06414 06415 06611 07111 07211 07311 07312 07313 07314 07315 07316 07317 07318 07319 07320 08111 08121 08211 08212 08221
+08222 08231 08311 08421 09161 09162 09163 09261 09262 09263 09361 09362 09363 09461 09462 09463 09464 09561 09562 09563
+09564 09565 09661 09662 09663 09761 09762 09763 09764 11000 12051 12052 12053 12054 13003 13004 14511 14612 14713 15001
+15002 15003 16051 16052 16053 16054 16055
+""".split())
 PLACES = {"city", "town", "village", "suburb", "quarter", "hamlet"}
 MAX_AGE = 365   # Tage bis zum naechsten Gesamtdownload
 MAX_LAG = 3     # so viele Tage duerfen die Daten zurueckliegen, bevor der Lauf rot wird
@@ -49,8 +63,9 @@ WAIT_FULL, WAIT_SMALL = (120, 240, 360), (20, 60, 180)
 POINTS = ["nwr/amenity=drinking_water", "nwr/drinking_water=yes", "nwr/drinking_water:legal=yes",
           "n/place=" + ",".join(sorted(PLACES))]
 FILTER = 2   # erhoehen, wenn POINTS mehr Objekte erfasst: Die gibt es erst nach einem Gesamtdownload
-BORDERS = ["r/admin_level=6"]
+BORDERS = ["r/admin_level=4,6"]
 # Auch Friedhoefe aendern sich selten und kommen nur aus dem Gesamtdownload
+AREAS = "--geometry-types=polygon"   # osmium export ohne die einzelnen Grenzstuecke
 CEMETERIES = ["wr/landuse=cemetery", "wr/amenity=grave_yard"]
 
 # Tags, die die Seite anzeigt oder abfragt; der Rest bleibt in OSM.
@@ -109,6 +124,63 @@ def curl(url, dest, waits=WAIT_SMALL, limit=120):
     raise Offline(url)
 
 
+def folder(name):
+    return BASE + "/germany" + ("" if name == "germany" else "/" + name)
+
+
+class Grid:
+    """Flaechen nach Zellen von 0,1 Grad, damit nicht jede Flaeche geprueft werden muss."""
+    def __init__(self):
+        self.cells = {}
+
+    def add(self, geom, value):
+        x1, y1, x2, y2 = box = bbox(geom)
+        polys = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+        # Kanten nach Breitenstreifen von 0,01 Grad: Kreisgrenzen haben oft mehrere tausend Punkte
+        rows = {}
+        for poly in polys:
+            for ring in poly:
+                for (ax, ay, *_), (bx, by, *_) in zip(ring, ring[1:]):
+                    if ay != by:
+                        lo, hi = (ay, by) if ay < by else (by, ay)
+                        for r in range(math.floor(lo * 100), math.floor(hi * 100) + 1):
+                            rows.setdefault(r, []).append((ax, ay, bx, by))
+        for i in range(math.floor(x1 * 10), math.floor(x2 * 10) + 1):
+            for j in range(math.floor(y1 * 10), math.floor(y2 * 10) + 1):
+                self.cells.setdefault((i, j), []).append((box, rows, value))
+
+    def find(self, x, y):
+        for (x1, y1, x2, y2), rows, value in self.cells.get((math.floor(x * 10), math.floor(y * 10)), ()):
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                hit = False   # gerade/ungerade ueber alle Ringe, Loecher zaehlen mit
+                for ax, ay, bx, by in rows.get(math.floor(y * 100), ()):
+                    if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+                        hit = not hit
+                if hit:
+                    return value
+        return None
+
+
+class Places:
+    """Findet den naechsten Ort im selben Kreis. Den Kreis eines Orts bestimmt es erst, wenn er gebraucht wird."""
+    def __init__(self, places, shapes):
+        self.shapes, self.cells, self.k = shapes, {}, {}
+        for p in places:
+            self.cells.setdefault((math.floor(p[0] * 10), math.floor(p[1] * 10)), []).append(p)
+
+    def nearest(self, lat, lon, k):
+        a, b = math.floor(lat * 10), math.floor(lon * 10)
+        for r in (1, 4):   # Zellen im Umkreis: mindestens 6 km, zur Not 25 km
+            near = [(111.2 * ((p[0] - lat) ** 2 + ((p[1] - lon) * 0.64) ** 2) ** 0.5, p)
+                    for i in range(-r, r + 1) for j in range(-r, r + 1) for p in self.cells.get((a + i, b + j), ())]
+            for km, p in sorted(near):
+                if p not in self.k:
+                    self.k[p] = self.shapes.find(p[1], p[0])
+                if self.k[p] == k:
+                    return km, p[2]
+        return None, None
+
+
 def age_days(stamp):
     """Alter eines Zeitpunkts wie 2026-12-21T21:22:51Z in Tagen."""
     then = dt.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
@@ -139,7 +211,8 @@ def selftest(tmp):
 def full(name, work, tmp):
     """Gesamtdownload eines Bundeslands; behaelt davon nur Brunnen, Orte, Kreisgrenzen und Friedhoefe."""
     pbf = tmp / f"{name}.osm.pbf"
-    if not curl(f"{BASE}/{name}/{name}-latest.osm.pbf", pbf, WAIT_FULL, 1200):
+    url = f"{BASE}/germany-latest.osm.pbf" if name == "germany" else f"{folder(name)}/{name}-latest.osm.pbf"
+    if not curl(url, pbf, WAIT_FULL, 5400):
         raise Offline(f"{name}: Auszug nicht gefunden")
     head = "header.option.osmosis_replication_"
     info = {"seq": int(osmium("fileinfo", "-g", head + "sequence_number", pbf)),
@@ -168,7 +241,7 @@ def update(name, info, work, tmp):
 
     Bricht das Laden mittendrin ab, bleibt es beim letzten vollstaendigen Tag; der Rest folgt
     beim naechsten Lauf."""
-    url = f"{BASE}/{name}/updates"
+    url = f"{folder(name)}/updates"
     if not curl(f"{url}/state.txt", tmp / "state.txt"):
         raise Offline(f"{name}: state.txt nicht gefunden")
     last, _ = read_state(tmp / "state.txt")
@@ -242,16 +315,16 @@ def refresh(work, tmp):
         new[name] = info
     (work / "stand.json").write_text(json.dumps(new, indent=1), encoding="utf-8")
     if offline == len(EXTRACTS):
-        raise Offline("kein Bundesland erreichbar")
+        raise Offline("kein Auszug erreichbar")
     return min(i["timestamp"] for i in new.values())
 
 
-def export(pbf, tmp):
-    """Die Objekte einer Datei als GeoJSON."""
+def export(pbf, tmp, *only):
+    """Die Objekte einer Datei als GeoJSON, auf Wunsch nur Flaechen."""
     seq = tmp / "export.geojsonseq"
-    osmium("export", pbf, "-f", "geojsonseq", "-x", "print_record_separator=false", "-a", "type,id", "-o", seq, "--overwrite")
+    osmium("export", pbf, "-f", "geojsonseq", "-x", "print_record_separator=false", "-a", "type,id", *only, "-o", seq, "--overwrite")
     with open(seq, encoding="utf-8") as f:
-        return [json.loads(line) for line in f]
+        return [json.loads(line) for line in f if line.strip()]   # ohne Treffer steht nur eine Leerzeile darin
 
 
 def incomplete(pbf, tmp):
@@ -276,29 +349,17 @@ def bbox(geom):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def inside(x, y, geom):
-    """Punkt in (Multi-)Polygon, gerade/ungerade ueber alle Ringe (Loecher zaehlen mit)."""
-    polys = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
-    hit = False
-    for poly in polys:
-        for ring in poly:
-            for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
-                if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
-                    hit = not hit
-    return hit
-
-
 def district(ft):
     """Schluessel des Kreises, wenn das Objekt eine geschlossene Kreisgrenze ist, sonst None."""
     p, rs = ft["properties"], ft["properties"].get("de:regionalschluessel", "")
-    if ft["geometry"]["type"] in ("Polygon", "MultiPolygon") and p.get("admin_level") == "6" \
-            and p.get("boundary") == "administrative" and rs[:2] in STATES:
-        return rs[:5]
+    if ft["geometry"]["type"] in ("Polygon", "MultiPolygon") and p.get("boundary") == "administrative" and rs[:2] in STATES \
+            and p.get("admin_level") == ("4" if rs[:2] in CITY_STATES else "6"):
+        return (rs + "000")[:5]
     return None
 
 
 def districts(pbf, tmp):
-    return {district(ft) for ft in export(pbf, tmp)} - {None}
+    return {district(ft) for ft in export(pbf, tmp, AREAS)} - {None}
 
 
 def kind(p):
@@ -327,22 +388,30 @@ def metres(a, b):
 
 def merge(raw, more):
     """Nimmt weitere Trinkwasserstellen auf, die nicht schon als Trinkbrunnen oder doppelt eingetragen sind."""
-    fixed, new = list(raw.values()), {}
+    def cell(v):   # rund 220 x 140 m, die Nachbarzellen reichen also fuer 30 m
+        return math.floor(v[0] * 500), math.floor(v[1] * 500)
+
+    near, new = {}, {}
+    for v in raw.values():
+        near.setdefault(cell(v), []).append((v, 30))
     for key, v in sorted(more.items(), key=lambda i: (-len(i[1][2]), i[0])):
-        if all(metres(v, o) > 30 for o in fixed) and all(metres(v, o) > 20 for o in new.values()):
+        a, b = cell(v)
+        if all(metres(v, o) > d for i in (-1, 0, 1) for j in (-1, 0, 1) for o, d in near.get((a + i, b + j), ())):
             new[key] = v
+            near.setdefault((a, b), []).append((v, 20))
     return {**raw, **new}
 
 
 def load(work, tmp):
-    kreise, shapes, raw, more, places, cemeteries = {}, {}, {}, {}, {}, []
+    kreise, shapes, raw, more, places, cemeteries = {}, Grid(), {}, {}, {}, Grid()
     for name in EXTRACTS:
-        for ft in export(work / f"{name}-grenzen.osm.pbf", tmp) + export(work / f"{name}-punkte.osm.pbf", tmp):
+        for ft in export(work / f"{name}-grenzen.osm.pbf", tmp, AREAS) + export(work / f"{name}-punkte.osm.pbf", tmp):
             p, g = ft["properties"], ft["geometry"]
             k = district(ft)
             if k:
+                if k not in kreise:
+                    shapes.add(g, k)
                 kreise[k] = {"id": k, "name": p.get("name", k), "state": STATES[k[:2]]}
-                shapes[k] = (bbox(g), g)
             if p.get("amenity") == "drinking_water":
                 x1, y1, x2, y2 = bbox(g)
                 raw[f"{p['@type'][0]}{p['@id']}"] = ((x1 + x2) / 2, (y1 + y2) / 2, p)
@@ -354,15 +423,9 @@ def load(work, tmp):
 
         if not (work / f"{name}-friedhoefe.osm.pbf").exists():
             continue
-        cemeteries += [(bbox(ft["geometry"]), ft["geometry"]) for ft in export(work / f"{name}-friedhoefe.osm.pbf", tmp)
-                       if ft["geometry"]["type"] in ("Polygon", "MultiPolygon")]
-
-    def on_cemetery(x, y):
-        return any(x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g) for (x1, y1, x2, y2), g in cemeteries)
-
-    def locate(x, y):
-        return next((k for k, ((x1, y1, x2, y2), g) in shapes.items()
-                     if x1 <= x <= x2 and y1 <= y <= y2 and inside(x, y, g)), None)
+        for ft in export(work / f"{name}-friedhoefe.osm.pbf", tmp, AREAS):
+            if ft["geometry"]["type"] in ("Polygon", "MultiPolygon"):
+                cemeteries.add(ft["geometry"], True)
 
     # Von Hand bestaetigt: OSM hat Vorrang, die Ergaenzung fuellt nur Luecken
     extra = {e["id"]: e for e in json.loads(EXTRA.read_text(encoding="utf-8"))} if EXTRA.exists() else {}
@@ -374,13 +437,13 @@ def load(work, tmp):
 
     fountains = []
     for key, (x, y, p) in raw.items():
-        k = locate(x, y)
+        k = shapes.find(x, y)
         if k:
             f = {"id": key, "lat": round(y, 6), "lon": round(x, 6), "k": k,
                  "t": {t: v for t, v in p.items() if t in KEEP}}
             if any(DOUBT.search(p.get(t, "")) for t in DOUBT_TAGS):
                 f["x"] = 1
-            if on_cemetery(x, y):
+            if cemeteries.find(x, y):
                 f["c"] = 1   # liegt auf einem Friedhof; oft nur ein Hahn fuer Giesskannen
             if key in extra:
                 f["v"] = extra[key]["vor_ort"]   # von Hand ergaenzt, Datum der Bestaetigung
@@ -390,7 +453,7 @@ def load(work, tmp):
             if key in extra and key not in in_osm or f.get("e") and p.get("drinking_water") != "yes":
                 f["m"] = 0
             fountains.append(f)
-    return kreise, fountains, [(*p, locate(p[1], p[0])) for p in places.values()]
+    return kreise, fountains, Places(places.values(), shapes)
 
 
 def check(kreise, fountains):
@@ -432,20 +495,13 @@ def main():
 
 def write(kreise, fountains, places, stamp):
     check(kreise, fountains)
-    # Naechster Ort im selben Kreis
-    near = {}
-    for p in places:
-        near.setdefault(p[3], []).append(p)
     for f in fountains:
-        def km(p):
-            return 111.2 * ((p[0] - f["lat"]) ** 2 + ((p[1] - f["lon"]) * 0.64) ** 2) ** 0.5
-        best = min(near.get(f["k"], ()), key=km, default=None)
-        # 4. Stelle 1 oder 2 = kreisfreie Stadt (Hessen, Rheinland-Pfalz): weit draussen lieber der
-        # Stadtname, z. B. Flughafen Frankfurt
-        if f["k"][3] in "12" and (not best or km(best) > 3):
+        km, best = places.nearest(f["lat"], f["lon"], f["k"])
+        # Kreisfreie Stadt: weit draussen lieber der Stadtname, z. B. Flughafen Frankfurt
+        if f["k"] in CITIES and (not best or km > 3):
             f["o"] = kreise[f["k"]]["name"]
         elif best:
-            f["o"] = best[2]
+            f["o"] = best
 
     counts = {}
     for f in fountains:
