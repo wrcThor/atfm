@@ -2,6 +2,7 @@
 
 > **Privates, kostenloses Hobbyprojekt ohne Gewinnerzielungsabsicht.** Die Daten stammen aus OpenStreetMap.
 > Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. **Maßgeblich ist die Beschilderung vor Ort.**
+> Nutzung auf eigene Verantwortung. Ob ein eingetragener Brunnen wirklich Trinkwasser führt, kann ich nicht garantieren. Prüfe die Lage vor Ort selbst.
 
 Übersicht der in OpenStreetMap eingetragenen Trinkwasserstellen in Deutschland, nach Bundesländern und Kreisen gruppiert. Sie zeigt,
 wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
