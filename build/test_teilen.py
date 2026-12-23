@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Prueft teilen.py und kreise.py gegen die echten Daten: python3 build/test_teilen.py (braucht node)."""
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+import kreise
+import teilen
+
+SITE = Path(__file__).resolve().parent.parent / "site"
+
+
+class Teilen(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        teilen.main()
+        cls.all = json.loads((SITE / "data/fountains.json").read_text(encoding="utf-8"))
+        cls.index = json.loads((SITE / "data/index.json").read_text(encoding="utf-8"))
+
+    def test_nothing_lost(self):
+        parts = [f for p in sorted((SITE / "data").glob("land-*.json")) for f in json.loads(p.read_text(encoding="utf-8"))["fountains"]]
+        self.assertEqual(sorted(f["id"] for f in parts), sorted(f["id"] for f in self.all["fountains"]))
+        self.assertEqual(sum(r["n"] for r in self.index["regions"]), len(parts))
+
+    def test_same_rules_as_the_website(self):
+        js = (SITE / "app.js").read_text(encoding="utf-8")
+        head = js[js.index("const GAPS"):js.index("const art")]
+        code = head + """;const d=JSON.parse(require('fs').readFileSync(0));const o={};
+          for(const f of d.fountains)o[f.k]=(o[f.k]||0)+known(f);console.log(JSON.stringify(o))"""
+        out = json.loads(subprocess.run(["node", "-e", code], input=json.dumps(self.all), capture_output=True, text=True, check=True).stdout)
+        self.assertEqual({r["id"]: r["k"] for r in self.index["regions"] if r["n"]}, out)
+
+    def test_every_district_has_a_shape(self):
+        shapes = json.loads((SITE / "data/kreise.json").read_text(encoding="utf-8"))["shapes"]
+        self.assertEqual([r["name"] for r in self.index["regions"] if not shapes.get(r["id"])], [])
+
+
+class Shapes(unittest.TestCase):
+    def test_neighbours_share_the_border(self):
+        edge = [(1, y / 100 + (.001 if y % 2 else 0)) for y in range(101)]
+        left = {"type": "Polygon", "coordinates": [[(0, 0), *edge, (0, 1.001), (0, 0)]]}
+        right = {"type": "Polygon", "coordinates": [[(2, 0), (2, 1), *edge[::-1], (2, 0)]]}
+        out = kreise.simplify({"a": left, "b": right})
+
+        def points(flat):
+            a = b = 0
+            for i in range(0, len(flat), 2):
+                a, b = a + flat[i], b + flat[i + 1]
+                yield a, b
+        a, b = (set(points(out[k][0])) for k in "ab")
+        self.assertEqual({p for p in a if p[1] == 1000}, {p for p in b if p[1] == 1000})
+        self.assertLess(len(a), 10)
+
+
+if __name__ == "__main__":
+    unittest.main()
