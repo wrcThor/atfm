@@ -48,6 +48,9 @@ GARMIN = Path(__file__).resolve().parent.parent
 SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else GARMIN.parent / "site" / "data" / "fountains.json"
 OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else GARMIN
 
+# Die Website zeigt ganz Deutschland. So viele Kacheln passen nicht in den Speicher des Edge, deshalb
+# bleibt das Datenfeld bei Hessen und Rheinland-Pfalz, bis die neue Aufteilung eingebaut ist.
+STATES = ("06", "07")
 TILE_DEG = 0.25
 NAME_MAX = 28
 DETAIL_MAX = 60
@@ -208,7 +211,7 @@ def write_tile_table(keys, path):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     rows = [{**f["t"], "x": f.get("x"), "c": f.get("c"), "e": f.get("e"), "v": f.get("v"), "id": f["id"], "lat": f["lat"], "lon": f["lon"], "place": f.get("o", "")}
-            for f in json.loads(SRC.read_text(encoding="utf-8"))["fountains"]]
+            for f in json.loads(SRC.read_text(encoding="utf-8"))["fountains"] if f["k"][:2] in STATES]
     kept, excluded = [], []
     for row in rows:
         reason = exclusion_reason(row)
