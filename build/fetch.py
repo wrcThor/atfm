@@ -57,7 +57,10 @@ CITIES = set("""
 09564 09565 09661 09662 09663 09761 09762 09763 09764 11000 12051 12052 12053 12054 13003 13004 14511 14612 14713 15001
 15002 15003 16051 16052 16053 16054 16055
 """.split())
-PLACES = {"city", "town", "village", "suburb", "quarter", "hamlet"}
+# Nach Groesse, so werden Orte in der Suche der Website sortiert
+PLACE_RANK = ("city", "town", "village", "suburb", "quarter", "hamlet")
+PLACES = set(PLACE_RANK)
+PLACES_AGE = 30   # Tage bis zur naechsten Ortsliste; jede Nacht eine neue wuerde das Repository aufblaehen
 MAX_AGE = 365   # Tage bis zum naechsten Gesamtdownload
 MAX_LAG = 3     # so viele Tage duerfen die Daten zurueckliegen, bevor der Lauf rot wird
 # Wartezeiten zwischen den Versuchen in Sekunden
@@ -178,11 +181,26 @@ class Places:
             near = [(111.2 * ((p[0] - lat) ** 2 + ((p[1] - lon) * 0.64) ** 2) ** 0.5, p)
                     for i in range(-r, r + 1) for j in range(-r, r + 1) for p in self.cells.get((a + i, b + j), ())]
             for km, p in sorted(near):
-                if p not in self.k:
-                    self.k[p] = self.shapes.find(p[1], p[0])
-                if self.k[p] == k:
+                if self.district(p) == k:
                     return km, p[2]
         return None, None
+
+    def district(self, p):
+        if p not in self.k:
+            self.k[p] = self.shapes.find(p[1], p[0])
+        return self.k[p]
+
+    def by_district(self):
+        """Orte je Kreis, nach Groesse und Name. Gleicher Name im Umkreis von 2 km zaehlt einmal."""
+        out = {}
+        for p in sorted((p for ps in self.cells.values() for p in ps), key=lambda p: (p[3], p[2], p[0], p[1])):
+            k = self.district(p)
+            if k:
+                same = out.setdefault(k, {}).setdefault(p[2], [])
+                if all(111.2 * ((p[0] - q[0]) ** 2 + ((p[1] - q[1]) * 0.64) ** 2) ** 0.5 > 2 for q in same):
+                    same.append(p)
+        return {k: sorted((p for ps in names.values() for p in ps), key=lambda p: (p[3], p[2], p[0], p[1]))
+                for k, names in sorted(out.items())}
 
 
 def age_days(stamp):
@@ -423,7 +441,8 @@ def load(work, tmp):
                 x1, y1, x2, y2 = bbox(g)
                 more[f"{p['@type'][0]}{p['@id']}"] = ((x1 + x2) / 2, (y1 + y2) / 2, p)
             if g["type"] == "Point" and p.get("place") in PLACES and p.get("name"):
-                places[p["@id"]] = (g["coordinates"][1], g["coordinates"][0], p["name"])
+                places[p["@id"]] = (g["coordinates"][1], g["coordinates"][0], p["name"],
+                                    PLACE_RANK.index(p["place"]))
 
         if not (work / f"{name}-friedhoefe.osm.pbf").exists():
             continue
@@ -493,6 +512,7 @@ def main():
             raise SystemExit(f"Geofabrik nicht erreichbar: {e}")
         kreise, fountains, places = load(work, tmp)
         write(kreise, fountains, places, stamp)
+        write_places(places, stamp)
         shapes(work, tmp)
         shutil.rmtree(STAND, ignore_errors=True)
         shutil.copytree(work, STAND)
@@ -510,6 +530,21 @@ def shapes(work, tmp):
     geoms.pop(None, None)
     borders.write(dest, digest.hexdigest(), geoms)
     print(f"Umrisse von {len(geoms)} Kreisen -> {dest}")
+
+
+def write_places(places, stamp):
+    """Ortsliste fuer die Suche: je Kreis die Namen, mit | getrennt, dazu Breite, Laenge (Tausendstelgrad) und Groesse."""
+    dest = OUT.with_name("orte.json")
+    if dest.exists() and age_days(json.loads(dest.read_text(encoding="utf-8"))["generated"]) < PLACES_AGE:
+        return
+    out = {k: ["|".join(p[2].replace("|", "/") for p in ps),
+               [round(p[0] * 1000) for p in ps], [round(p[1] * 1000) for p in ps], "".join(str(p[3]) for p in ps)]
+           for k, ps in places.by_district().items()}
+    dest.write_text(json.dumps({
+        "attribution": "© OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright",
+        "license": "ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+        "generated": stamp, "places": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{sum(len(v[3]) for v in out.values())} Orte -> {dest}")
 
 
 def write(kreise, fountains, places, stamp):

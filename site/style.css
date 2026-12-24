@@ -55,6 +55,7 @@ footer{color:#fff;background:rgba(8,30,70,.6);padding:20px 0;margin-top:40px;fon
 .disclaimer small{color:inherit}
 #hinweis .disclaimer{background:#ffd84d;border:3px solid #13242e;font-size:19px;line-height:1.45;padding:18px 22px;margin:20px 0;box-shadow:0 6px 24px rgba(6,25,60,.4)}
 .stop{background:#b3121d;color:#fff;font-weight:800;border-radius:6px;padding:12px 14px;margin:8px 0}
+.acts{display:flex;flex-wrap:wrap;gap:12px}.btn.alt{background:#fff;color:#13242e}.reg .wide{grid-column:1/-1}h3{font-size:18px;font-weight:800;margin:18px 0 4px}
 .near{display:block;font-weight:600;color:var(--pink)}.herotext .btn{text-shadow:none}
 .osmnote{border-left:4px solid var(--line);padding-left:12px;overflow-wrap:anywhere}
 .search{display:block;font-weight:800;margin:12px 0}.search input{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 14px;font:inherit;font-weight:400;color:inherit;background:var(--land);border:2px solid var(--mut);border-radius:8px}
