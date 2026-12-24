@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import kreise
+import regeln
 import teilen
 
 SITE = Path(__file__).resolve().parent.parent / "site"
@@ -30,6 +31,14 @@ class Teilen(unittest.TestCase):
           for(const f of d.fountains)o[f.k]=(o[f.k]||0)+known(f);console.log(JSON.stringify(o))"""
         out = json.loads(subprocess.run(["node", "-e", code], input=json.dumps(self.all), capture_output=True, text=True, check=True).stdout)
         self.assertEqual({r["id"]: r["k"] for r in self.index["regions"] if r["n"]}, out)
+
+    def test_opening_hours(self):
+        off = ["Mar-Oct", "Apr-Sep Mo-Su,PH 00:00-24:00", "24/7; Dec-Feb off", '24/7; off "winter"', "24/7; winter off", "open; Nov-Apr: off",
+               "May-Sep 00:00-24:00; Oct-Apr off", "May - Sep", "May 01-Oct 31 00:00-24:00 open; Nov 01-Apr 30 00:00-24:00 closed", "Apr-Oct; PH off"]
+        on = ["", "24/7", "Mo-Fr 08:00-12:00; Su,PH off", "Apr-Sep Mo-Su 09:00-20:00; Oct-Mar Mo-Su 09:00-19:00", "Mo-Sa 06:00-22:00",
+              "Mar 15-Oct 31 Mo-Su,PH 10:00-18:00, Nov 01-Mar 14 Mo-Su,PH 10:00-16:00", "24/7; Jul-Aug off", "Jun-Sep Mo-Fr 09:00-18:00; Jan-May, Oct-Dec Mo-Fr 09:00-12:00"]
+        self.assertEqual([h for h in off if not regeln.closed_in_january(h)], [])
+        self.assertEqual([h for h in on if regeln.closed_in_january(h)], [])
 
     def test_every_district_has_a_shape(self):
         shapes = json.loads((SITE / "data/kreise.json").read_text(encoding="utf-8"))["shapes"]
