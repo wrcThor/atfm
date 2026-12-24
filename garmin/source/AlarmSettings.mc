@@ -46,6 +46,7 @@ module AlarmSettings {
 class SettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => "Trinkbrunnen"});
+        addItem(new WatchUi.MenuItem("Wichtiger Hinweis", "Wasserqualität nicht geprüft", :notice, null));
         addItem(new WatchUi.MenuItem("Warnradius", AlarmSettings.label(AlarmSettings.get()), :radius, null));
         addItem(new WatchUi.ToggleMenuItem("Saisonale im Winter", "Nov. bis März",
             :seasonal, AlarmSettings.showSeasonal(), null));
@@ -64,12 +65,28 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
-        if (id == :radius) {
+        if (id == :notice) {
+            WatchUi.pushView(new NoticeMenu(), new WatchUi.Menu2InputDelegate(), WatchUi.SLIDE_LEFT);
+        } else if (id == :radius) {
             WatchUi.pushView(new RadiusMenu(), new RadiusMenuDelegate(item), WatchUi.SLIDE_LEFT);
         } else if (id == :seasonal || id == :cemetery) {
             Application.Properties.setValue(id == :seasonal ? AlarmSettings.KEY_SEASONAL : AlarmSettings.KEY_CEMETERY,
                 (item as WatchUi.ToggleMenuItem).isEnabled());
             Application.getApp().onSettingsChanged();
+        }
+    }
+}
+
+// Haftungshinweis als Garmin-Menue, die Zeilen sind nur zum Lesen
+class NoticeMenu extends WatchUi.Menu2 {
+    function initialize() {
+        Menu2.initialize({:title => "Hinweis"});
+        var rows = [["Wasserqualität", "wird nicht geprüft"], ["Angaben", "ungeprüft, evtl. veraltet"],
+            ["Maßgeblich ist", "die Beschilderung vor Ort"], ["Daten", "aus OpenStreetMap"],
+            ["Feldgröße so wählen,", "dass alle Details passen"],
+            ["Privates Hobbyprojekt", "kostenlos, ohne Gewinn"]] as Array<Array<String>>;
+        for (var i = 0; i < rows.size(); i++) {
+            addItem(new WatchUi.MenuItem(rows[i][0], rows[i][1], i, null));
         }
     }
 }

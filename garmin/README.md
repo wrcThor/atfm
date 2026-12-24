@@ -1,6 +1,6 @@
 # Trinkbrunnen – Datenfeld für den Garmin Edge 1050
 
-Connect-IQ-Datenfeld, das offline den nächsten Trinkbrunnen in Rheinland-Pfalz und Hessen anzeigt und beim Annähern einen Ton gibt.
+Connect-IQ-Datenfeld, das offline den nächsten Trinkbrunnen in Deutschland anzeigt und beim Annähern einen Ton gibt.
 Es funktioniert auch ohne Navigation: bei spontanen Fahrten, Umwegen und Umleitungen.
 
 **➜ [Benutzeranleitung](ANLEITUNG.md)**
@@ -15,12 +15,12 @@ Auswahl „Favorit / Navigation“ sind auf dem Gerät getestet. Danach dazugeko
 |---|---|
 | `source/FountainField.mc` | Anzeige, Antippen, Auswahl „Favorit / Navigation“ |
 | `source/FountainGuide.mc` | verbindet Suche, Alarm und Fahrtrichtung (aus den eigenen Positionen) |
-| `source/FountainFinder.mc` | sucht den nächsten Brunnen in der aktuellen Kachel und ihren 8 Nachbarn |
+| `source/FountainFinder.mc` | sucht den nächsten Brunnen in den Blöcken der Umgebung (12, bei Bedarf 25 oder 50 km) |
 | `source/AlarmTracker.mc` | ein Ton je Brunnen, erkennt vorbeigefahrene Brunnen |
 | `source/AlarmSettings.mc` | Einstellungsmenü auf dem Gerät |
 | `source/FountainTests.mc` | Unit-Tests |
-| `source/TileTable.mc`, `resources/jsonData/` | Brunnendaten in Kacheln zu 0,25°, automatisch erzeugt |
-| `tools/build_fountains.py` | erzeugt die Kacheln aus `../site/data/fountains.json` |
+| `source/TileTable.mc`, `resources/jsonData/` | Brunnendaten in 80 Blöcken mit etwa gleich vielen Brunnen, automatisch erzeugt |
+| `tools/build_fountains.py` | erzeugt die Blöcke und `source/NearestTests.mc` aus `../site/data/fountains.json` |
 
 ## Bauen
 

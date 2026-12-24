@@ -57,6 +57,7 @@ function warning(f) {
   if (broken(f)) return "Laut OpenStreetMap zurzeit außer Betrieb";
   if (d === "untreated") return "In OpenStreetMap als „unbehandelt“ eingetragen";
   if (d === "conditional") return "In OpenStreetMap als „nur bedingt Trinkwasser“ eingetragen";
+  if (/eigene gefahr|own risk/i.test(`${f.t.description || ""} ${f.t.note || ""}`)) return "Laut OpenStreetMap Trinken nur auf eigene Gefahr";
   return "";
 }
 // Auf Friedhoefen sind viele Haehne nur zum Giessen da. Hinweis, solange OpenStreetMap das Wasser nicht ausdruecklich bestaetigt

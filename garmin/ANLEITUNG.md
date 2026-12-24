@@ -9,7 +9,7 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 | | |
 |---|---|
 | **Gerät** | Garmin Edge 1050 |
-| **Gebiet** | Rheinland-Pfalz und Hessen, 1.393 Brunnen |
+| **Gebiet** | ganz Deutschland, rund 10.000 Brunnen |
 | **Datenstand** | 21. Dezember 2026, aus OpenStreetMap |
 | **Status** | Testversion |
 
@@ -63,7 +63,8 @@ finden Brunnen teils auch offline, bringen sie aber nur mit einer geplanten Stre
 
 **Wie groß soll das Feld sein?**
 - **Nur Richtung und Entfernung:** Ein kleines Feld reicht. In sehr flachen oder schmalen Feldern entfällt der Name.
-- **Auch Details lesen (empfohlen):** Wähle das Feld so groß, dass die Details vollständig angezeigt werden, also die ganze Bildschirmbreite und mindestens die halbe Höhe. Nur dann siehst du alle Angaben und Warnungen aus OpenStreetMap.
+- **Auch Details lesen (empfohlen):** Wähle das Feld so groß, dass die Details vollständig angezeigt werden, also die ganze Bildschirmbreite und mindestens die halbe Höhe. Nur dann siehst du alle Angaben und Warnungen aus OpenStreetMap. Steht unten „Privates Hobbyprojekt, Daten: OpenStreetMap“, ist alles zu sehen. Fehlt diese Zeile, nimm die ganze Bildschirmseite.
+- **Abgeschnittene Texte:** Je nach Garmin-Modell und Feldgröße können Texte abgeschnitten sein oder ganz fehlen, auch Warnhinweise. Fehlt ein Warnhinweis, heißt das also nicht, dass das Wasser zum Trinken geeignet ist. Maßgeblich ist die Beschilderung vor Ort.
 - **Bei drei Feldern untereinander** können die letzten Zeilen fehlen, ohne dass das Feld darauf hinweist. In noch kleineren Feldern erscheint beim Antippen nur die Auswahl „Favorit / Navigation“, ohne Angaben und Warnungen.
 
 ## Die Anzeige
@@ -88,27 +89,27 @@ Nach etwa 12 Metern Fahrt verschwindet der Ring.
 | Zeichen | Bedeutung |
 |---|---|
 | `*` | Nur saisonal in Betrieb, im Winter meist abgestellt |
-| `!` | Eingeschränkter Zugang (zum Beispiel nur für Kunden) oder kostenpflichtig, oder das Wasser ist nur bedingt trinkbar |
+| `!` | Eingeschränkter Zugang (zum Beispiel nur für Kunden) oder kostenpflichtig |
 
 **Meldungen**
 
 | Text | Bedeutung |
 |---|---|
 | `kein GPS` | Der Edge kennt deine Position noch nicht oder hat gerade keinen Empfang. Warte im Freien kurz ab. |
-| `kein Brunnen` | In deiner Umgebung ist keiner gespeichert, zum Beispiel außerhalb von Rheinland-Pfalz und Hessen. |
+| `kein Brunnen` | Im Umkreis von 50 km ist keiner gespeichert, zum Beispiel weit außerhalb von Deutschland. |
 
 ## Wann der Ton kommt
 
 - **Einmal pro Brunnen,** sobald er im Warnradius liegt. Voreingestellt sind 2 km.
 - **Mehrere Brunnen dicht beieinander:** Zwischen zwei Tönen liegt mindestens eine Minute. Kommt in dieser Zeit ein weiterer Brunnen dazu, bleibt er zunächst stumm. Der Ton wird nachgeholt, wenn du nach Ablauf der Minute näher als 500 m bist und weiter auf ihn zufährst.
-- **Vorbeigefahren:** Warst du auf 60 m heran und entfernst dich danach um mehr als 100 m, zeigt das Feld den nächsten Brunnen.
+- **Vorbeigefahren:** Warst du auf 60 m heran und entfernst dich danach um mehr als 200 m, zeigt das Feld den nächsten Brunnen.
 - **Umgedreht?** Fährst du zu einem Brunnen zurück, erscheint er ohne Ton wieder, sobald du näher als 300 m bist.
 - **Auf dem Rückweg** meldet er sich wieder mit Ton, wenn du zwischendurch weiter entfernt warst als der Warnradius plus 1 km, bei 2 km Warnradius also mehr als 3 km.
 
 ## Antippen: Favorit oder Navigation
 
 **Einmal tippen** zeigt 20 Sekunden lang, was über den Brunnen bekannt ist: Flaschen füllen, Winterbetrieb, Kosten,
-Rollstuhl, Zugang, Öffnungszeiten, Betreiber und letzte Prüfung. Was in OpenStreetMap fehlt, steht am Ende unter „Unbekannt“.
+Rollstuhl, Zugang, Öffnungszeiten, Betreiber und Stand des Eintrags in OpenStreetMap („OSM-Stand“). Ganz oben stehen Warnungen, zum Beispiel „Achtung: Friedhof, Trinkbarkeit unbestätigt“, danach der Hinweis, dass nichts davon geprüft ist. Was in OpenStreetMap fehlt, steht am Ende unter „Unbekannt“.
 Darunter hast du die Wahl:
 
 - **Favorit** speichert den Brunnen als Ort auf dem Edge.
@@ -137,6 +138,7 @@ So kommst du auf dem Edge dorthin:
 
 | Einstellung | Auswahl | Voreinstellung |
 |---|---|---|
+| **Wichtiger Hinweis** | nur Anzeige: privates Hobbyprojekt, Wasserqualität und Angaben ungeprüft | – |
 | **Warnradius** | Aus, 1, 2, 3, 4 oder 5 km | 2 km |
 | **Saisonale im Winter** | an oder aus | aus |
 | **Auf Friedhöfen** | an oder aus | an |
@@ -166,7 +168,7 @@ So kommst du auf dem Edge dorthin:
 - **Keine Garantie.** Ob ein Brunnen läuft und ob sein Wasser zum Trinken gedacht ist, zeigt nur die Beschilderung vor Ort. Bist du unsicher, trink das Wasser nicht. Nimm auf langen Touren eine Reserve mit.
 - **Haftung.** Für Schäden hafte ich nur bei Vorsatz und grober Fahrlässigkeit. Die Haftung für Schäden an Leben, Körper oder Gesundheit und zwingende gesetzliche Ansprüche bleiben unberührt.
 - **Quellen und Grundwasserbrunnen**, die in OpenStreetMap nur den Zusatz „Trinkwasser: ja“ haben, stehen auf [atfm.de](https://atfm.de), aber nicht im Datenfeld. Oft wird das Wasser dort nicht geprüft, oder du kommst nicht heran.
-- **Nicht dabei** sind außerdem Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser, stillgelegt oder defekt eingetragen sind oder bei denen ein Hinweistext dort Zweifel am Wasser nahelegt.
+- **Nicht dabei** sind außerdem Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nur bedingt trinkbar“, „unbehandelt“, „auf eigene Gefahr“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser, stillgelegt oder defekt eingetragen sind oder bei denen ein Hinweistext dort Zweifel am Wasser nahelegt.
 - **Die Daten sind fest eingebaut.** Neue Brunnen kommen erst mit einer neuen Version des Datenfelds auf den Edge.
 - **Privatsphäre:** Das Datenfeld hat keinen Internetzugriff und sendet nichts. Deine Position verlässt den Edge dadurch nicht.
 - **Während der Fahrt** gilt: Straße vor Display. Details am besten im Stehen lesen.

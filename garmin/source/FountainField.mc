@@ -24,6 +24,8 @@ class FountainField extends WatchUi.DataField {
         Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD, Graphics.FONT_LARGE,
         Graphics.FONT_MEDIUM, Graphics.FONT_SMALL];
 
+    static const HINT = "Ungeprüft! Schild vor Ort beachten";
+
     private enum { MODE_MAIN, MODE_DETAIL, MODE_SAVED }
 
     private var _guide as FountainGuide = new FountainGuide();
@@ -163,7 +165,10 @@ class FountainField extends WatchUi.DataField {
     private function pick() as Void {
         var f = _guide.finder;
         _title = f.name();
-        _lines = splitLines(f.info());
+        _lines = detailLines(splitLines(f.info()));
+        if (_h >= 380) {
+            _lines.add("Privates Hobbyprojekt, Daten: OpenStreetMap");
+        }
         _tapLatE5 = f.latE5;
         _tapLonE5 = f.lonE5;
     }
@@ -214,6 +219,21 @@ class FountainField extends WatchUi.DataField {
         }
         _message = ok ? "Navigation" : "Nicht gestartet";
         _note = [_title, ok ? "wird gestartet" : "Oder: Favorit speichern"] as Array<String>;
+    }
+
+    // Warnungen zuerst, dann der feste Hinweis, dann die Angaben: Was unten nicht mehr passt, fehlt auf dem Edge
+    static function detailLines(info as Array<String>) as Array<String> {
+        var warn = [] as Array<String>;
+        var rest = [HINT] as Array<String>;
+        for (var i = 0; i < info.size(); i++) {
+            if (info[i].find("Achtung") == 0) {
+                warn.add(info[i]);
+            } else {
+                rest.add(info[i]);
+            }
+        }
+        warn.addAll(rest);
+        return warn;
     }
 
     static function splitLines(s as String) as Array<String> {
