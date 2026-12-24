@@ -124,6 +124,22 @@ class Fetch(unittest.TestCase):
         self.assertEqual(self.out.read_bytes(), before)
         self.assertEqual(self.downloads(), 0)
 
+    def test_place_list(self):
+        # Orte je Kreis nach Groesse; Doppelte in der Naehe einmal, ausserhalb der Kreise keine; neu erst nach 30 Tagen
+        orte = [node(9001, 8.30, 50.30, "place=village,name=Erbach"), node(9002, 8.31, 50.30, "place=hamlet,name=Erbach"),
+                node(9003, 8.70, 50.70, "place=suburb,name=Erbach"), node(9004, 8.50, 50.50, "place=town,name=Zell"),
+                node(9005, 9.50, 50.50, "place=town,name=Fremd"), node(9006, 8.40, 50.40, "place=locality,name=Feld")]
+        dest = self.out.with_name("orte.json")
+        self.assertEqual(json.loads(dest.read_text())["places"], {})
+        self.extract("hessen", 100, ago(2), extra=orte)
+        self.run_fetch(VOLL="1")
+        self.assertEqual(json.loads(dest.read_text())["places"], {})
+        d = json.loads(dest.read_text())
+        dest.write_text(json.dumps({**d, "generated": ago(31)}))
+        self.run_fetch()
+        self.assertEqual(json.loads(dest.read_text())["places"],
+                         {"06999": ["Zell|Erbach|Erbach", [50500, 50300, 50700], [8500, 8300, 8700], "123"]})
+
     def test_cemetery(self):
         self.day("hessen", 101, self.xml("create", 2900).replace('lon="7.05"', 'lon="8.055"') + self.xml("create", 2901).replace('lon="7.05"', 'lon="8.07"'))
         self.run_fetch()
