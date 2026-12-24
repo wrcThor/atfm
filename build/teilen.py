@@ -6,16 +6,11 @@
 Laeuft vor jeder Veroeffentlichung; die Dateien stehen nicht in git. Die Regeln fuer known()
 muessen zu site/app.js passen, build/test_teilen.py vergleicht beides."""
 import json
-import re
 from pathlib import Path
 
+from regeln import winter_off
+
 DATA = Path(__file__).resolve().parent.parent / "site" / "data"
-
-
-def winter_off(t):
-    return bool(re.search(r"\bno\s*@\s*\(?\s*winter", t.get("access:conditional", ""), re.I)
-                or re.search(r"\bwinter off|\bNov-Mar off|^(Apr|May)-Oct\b", t.get("opening_hours", ""), re.I)
-                or t.get("drinking_water:seasonal") == "yes" or "seasonal" in t.get("drinking_water", ""))
 
 
 def known(t):

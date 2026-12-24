@@ -19,29 +19,44 @@ const LABEL = {
   natural: {spring:"Quelle", hot_spring:"Thermalquelle"},
   man_made: {water_tap:"Wasserhahn", water_well:"Grundwasserbrunnen", drinking_fountain:"Trinkbrunnen", spring_box:"gefasste Quelle"},
 };
-// Winterpause, die nicht unter seasonal steht. Gleiche Regel wie winter_off in garmin/tools/build_fountains.py
-const winterOff = f => /\bno\s*@\s*\(?\s*winter/i.test(f.t["access:conditional"] || "")
-  || /\bwinter off|\bNov-Mar off|^(Apr|May)-Oct\b/i.test(f.t.opening_hours || "")
-  || f.t["drinking_water:seasonal"] === "yes" || /seasonal/.test(f.t.drinking_water || "");
-const show = (k, v) => k === "seasonal" ? (v === "no" ? "in Betrieb" : "meist abgestellt") : (LABEL[k]?.[v] || LABEL._[v] || v);
+// Regeln wie in build/regeln.py, garmin/tools/test_regeln.py und build/test_teilen.py vergleichen beides
+const tag = (f, k) => (f.t[k] || "").trim().toLowerCase();
+const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const RANGE = `\\b(${MONTHS.join("|")})\\b(?:\\s*\\d+)?(?:\\s*-\\s*(${MONTHS.join("|")})\\b)?`;
+const OFF = /\b(off|closed)\b/;
+// Oeffnungszeiten: im Januar ausdruecklich zu, oder nur fuer andere Monate angegeben
+function closedInJanuary(hours) {
+  const rules = hours.toLowerCase().split(/;|\|\|/).filter(r => r.trim());
+  let seasons = 0;
+  for (const r of rules) {
+    const months = [...r.matchAll(new RegExp(RANGE, "g"))].map(m => [MONTHS.indexOf(m[1]), MONTHS.indexOf(m[2] || m[1])]);
+    if (months.some(([a, b]) => a === 0 || a > b) || r.includes("winter")) return OFF.test(r);
+    if (months.length && !OFF.test(r)) seasons++;
+  }
+  // Regeln ohne Monat gelten das ganze Jahr, ausser sie nennen nur freie Tage wie "PH off"
+  return seasons > 0 && rules.every(r => new RegExp(RANGE).test(r) || OFF.test(r));
+}
+const winterOff = f => !["", "no"].includes(tag(f, "seasonal")) || /\bno\s*@\s*\(?\s*winter/i.test(f.t["access:conditional"] || "")
+  || closedInJanuary(f.t.opening_hours || "") || tag(f, "drinking_water:seasonal") === "yes" || tag(f, "drinking_water").includes("seasonal");
+const show = (k, v) => (LABEL[k]?.[v] || LABEL._[v] || v);
 // Einen Flaschenfueller fragt MapComplete nicht nach bottle
 const has = (f, k) => !!f.t[k] || (k === "seasonal" && winterOff(f)) || (k === "bottle" && f.t.fountain === "bottle_refill");
 const known = f => GAPS.filter(k => has(f, k)).length;
 const art = f => [...new Set(["fountain","natural","man_made"].map(k => LABEL[k][f.t[k]]).filter(Boolean))].join(", ");
 
-// In OpenStreetMap ausdruecklich kein Trinkwasser. Gleiche Regel wie not_drinkable in garmin/tools/build_fountains.py
-const tag = (f, k) => (f.t[k] || "").trim().toLowerCase();
+// In OpenStreetMap ausdruecklich kein Trinkwasser
 const noWater = f => ["no", "legal:no"].includes(tag(f, "drinking_water")) || tag(f, "drinking_water:legal") === "no";
+const broken = f => tag(f, "disused") === "yes" || ["closed", "off"].includes(tag(f, "opening_hours"))
+  || ["broken", "closed", "out_of_order", "non-operational", "under_construction"].includes(tag(f, "operational_status"));
 // Warnung ganz oben, wenn OpenStreetMap das Wasser nicht als Trinkwasser fuehrt oder der Brunnen defekt ist
 function warning(f) {
   const d = tag(f, "drinking_water");
   if (d === "no") return "Nicht trinken! In OpenStreetMap als „kein Trinkwasser“ eingetragen";
   if (noWater(f)) return "Nicht trinken! Laut OpenStreetMap nicht amtlich als Trinkwasser ausgewiesen";
+  if (f.x) return "Laut einem Hinweis in OpenStreetMap möglicherweise kein Trinkwasser";
+  if (broken(f)) return "Laut OpenStreetMap zurzeit außer Betrieb";
   if (d === "untreated") return "In OpenStreetMap als „unbehandelt“ eingetragen";
   if (d === "conditional") return "In OpenStreetMap als „nur bedingt Trinkwasser“ eingetragen";
-  if (f.x) return "Laut einem Hinweis in OpenStreetMap möglicherweise kein Trinkwasser";
-  if (f.t.disused === "yes" || f.t.opening_hours === "closed" || /^(broken|closed|out_of_order|non-operational)$/.test(f.t.operational_status || ""))
-    return "Laut OpenStreetMap zurzeit außer Betrieb";
   return "";
 }
 // Auf Friedhoefen sind viele Haehne nur zum Giessen da. Hinweis, solange OpenStreetMap das Wasser nicht ausdruecklich bestaetigt
@@ -200,7 +215,7 @@ function openF(f) {
   const gap = (l, v) => rows.push([l, v ? esc(v) : `<span class="miss">unbekannt</span>`]);
   row("Art", art(f));
   gap("Flaschen füllbar", t.bottle ? show("bottle", t.bottle) : has(f, "bottle") && "ja");
-  gap("Im Winter", winterOff(f) ? "abgestellt" : t.seasonal && show("seasonal", t.seasonal));
+  gap("Im Winter", winterOff(f) ? "meist abgestellt" : t.seasonal && "in Betrieb");
   gap("Kosten", t.fee && show("fee", t.fee) + (t.charge ? ` (${t.charge})` : ""));
   if (t.access !== "yes") row("Zugang", t.access && show("access", t.access));
   if (f.c) row("Lage", "auf einem Friedhof");
@@ -246,7 +261,7 @@ document.addEventListener("click", e => {
 
 // ---------- Karte ----------
 function style(f) {
-  const full = known(f) === GAPS.length, seas = winterOff(f) || (f.t.seasonal && f.t.seasonal !== "no");
+  const full = known(f) === GAPS.length, seas = winterOff(f);
   const c = warning(f) ? "#6b7280" : seas ? "#a8551b" : "#d6127e";
   return {radius: f === sel ? 10 : 6, color: f === sel ? "#13242e" : c, weight: f === sel ? 3 : 2, fillColor: c, fillOpacity: full ? 0.9 : 0.15};
 }
@@ -358,8 +373,7 @@ function heading(f) {
 }
 // Nicht vorschlagen, was OpenStreetMap als kein Trinkwasser, defekt oder nicht oeffentlich fuehrt; im Winter auch nichts Saisonales
 const isWinter = () => [10, 11, 0, 1, 2].includes(new Date().getMonth());
-const seasonal = f => winterOff(f) || (!!f.t.seasonal && f.t.seasonal !== "no");
-const usable = f => visible(f) && (!warning(f) || /^(conditional|untreated)$/.test(tag(f, "drinking_water")) && !f.x) && !/^(private|no)$/.test(f.t.access || "");
+const usable = f => visible(f) && !noWater(f) && !f.x && !broken(f) && !["private", "no"].includes(tag(f, "access"));
 async function nearest(n) {
   // Bundeslaender nach Entfernung laden, bis kein weiteres mehr einen naeheren Brunnen haben kann
   const dist = {};
@@ -375,8 +389,8 @@ async function nearest(n) {
   while (rest.length && (best.length < n || dist[rest[0]] < best[n - 1].m)) {
     await loadLand(rest.shift());
     const all = D.fountains.filter(f => usable(f)).map(f => ({f, m: meters(from.lat, from.lon, f.lat, f.lon)})).sort((a, b) => a.m - b.m);
-    best = (isWinter() && !withSeasonal ? all.filter(x => !seasonal(x.f)) : all).slice(0, n);
-    left = isWinter() && !withSeasonal && best.length ? all.filter(x => seasonal(x.f) && x.m < best[best.length - 1].m).length : 0;
+    best = (isWinter() && !withSeasonal ? all.filter(x => !winterOff(x.f)) : all).slice(0, n);
+    left = isWinter() && !withSeasonal && best.length ? all.filter(x => winterOff(x.f) && x.m < best[best.length - 1].m).length : 0;
   }
   return {best, left};
 }
@@ -389,7 +403,7 @@ function drawMe() {
 }
 const backHome = t => `<button class="back" data-go="start">← ${t ? "Suche und Übersicht" : "Alle Bundesländer"}</button><h2 style="margin-top:4px">${esc(t || "In meiner Nähe")}</h2>`;
 function panelNear({best, left}) {
-  const hint = f => [seasonal(f) && "im Winter meist abgestellt", warning(f) && "⚠ " + warning(f), !warning(f) && caution(f) && "⚠ " + /<b>(.*?)\.<\/b>/.exec(caution(f))[1],
+  const hint = f => [winterOff(f) && "im Winter meist abgestellt", warning(f) && "⚠ " + warning(f), !warning(f) && caution(f) && "⚠ " + /<b>(.*?)\.<\/b>/.exec(caution(f))[1],
     f.t.access === "customers" && "nur für Kunden", f.t.access === "permit" && "nur mit Berechtigung", f.t.fee === "yes" && "kostet"].filter(Boolean).join(" · ");
   const place = from.name, r = place && region(from.k);
   $("panel").innerHTML = `${backHome(place)}
