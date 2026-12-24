@@ -39,7 +39,7 @@ main.wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0
 .list button{all:unset;display:block;width:100%;padding:8px 0;border-top:1px solid var(--line);cursor:pointer;min-height:28px}
 .list button:focus-visible,.reg:focus-visible,button:focus-visible{outline:3px solid var(--route);outline-offset:2px}
 .gap{color:var(--pink);font-size:13px;font-weight:600}
-.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0}
+.facts{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:8px 14px;margin:12px 0;line-height:1.35;overflow-wrap:break-word}
 .facts dt{color:var(--mut)}.facts dd{margin:0;font-weight:600}.facts .miss{color:var(--pink);font-weight:600}
 .btn{display:inline-flex;align-items:center;text-decoration:none;font:inherit;font-weight:800;min-height:48px;padding:10px 18px;border:0;border-radius:6px;background:var(--route);color:#fff;cursor:pointer}
 .link{all:unset;color:var(--pink);font-weight:800;cursor:pointer;text-decoration:underline}
