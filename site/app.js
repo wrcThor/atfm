@@ -122,7 +122,7 @@ function search(q) {
 }
 function panelHome() {
   const states = [...new Set(D.regions.map(r => r.id.slice(0, 2)))].sort((a, b) => stateName(a).localeCompare(stateName(b), "de"));
-  $("panel").innerHTML = `<h2 style="margin-top:0">Bundesland wählen</h2>
+  $("panel").innerHTML = `<p style="margin-top:0"><button class="btn" data-near>Brunnen in meiner Nähe</button></p><h2 style="margin-top:0">Bundesland wählen</h2>
     <p class="mut">Tippe auf die Karte oder in die Liste. Farbe und Balken zeigen, wie vollständig die Angaben zu Flaschen, Winterbetrieb und Kosten sind.</p>
     <div class="keyrow">${keyHtml()}</div>${searchBox}<div id="lands">${states.map(rowLand).join("")}</div>
     <p class="mut">Ein Brunnen fehlt ganz? <button class="link" data-new>In MapComplete eintragen</button></p>`;
@@ -166,7 +166,7 @@ function openF(f) {
   if (f.t.operator) rows.push(["Betreiber", esc(f.t.operator)]);
   if (f.t.opening_hours) rows.push(["Öffnungszeiten", esc(f.t.opening_hours)]);
   if (f.t.check_date) rows.push(["Eintrag zuletzt bestätigt", esc(f.t.check_date)]);
-  $("panel").innerHTML = `<button class="back" data-go="k-${esc(f.k)}">← ${esc(r?.name || "Übersicht")}</button>
+  $("panel").innerHTML = `<button class="back" data-go="${near && pos ? "naehe" : "k-" + esc(f.k)}">← ${near && pos ? "In meiner Nähe" : esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
     ${warn ? `<p class="${noWater(f) ? "stop" : "warn"}">⚠ ${warn}</p>` : ""}
     <p class="disclaimer">${warn ? "" : "In OpenStreetMap als Trinkwasserstelle eingetragen. "}Ich prüfe weder die Wasserqualität noch die Angaben. <b>Maßgeblich ist die Beschilderung vor Ort.</b> <small>Privates, kostenloses Hobbyprojekt.</small></p>
@@ -187,6 +187,7 @@ function reveal() {
 }
 document.addEventListener("click", e => {
   if (e.target.closest("[data-reload]")) location.reload();
+  if (e.target.closest("[data-near]")) locate();
   if (e.target.closest("[data-new]") && map) { const c = map.getCenter(); open(mc(c.lat, c.lng, Math.max(map.getZoom(), 12)), "_blank", "noopener"); }
   const go = e.target.closest("[data-go]"); if (go) location.hash = go.dataset.go;
   // Bereits offener Kreis: Der Hash aendert sich nicht, deshalb selbst anzeigen
@@ -207,6 +208,7 @@ function toggleC(on) {
   for (const f of D.fountains) if (f.c) on ? layer.addLayer(markers[f.id]) : layer.removeLayer(markers[f.id]);
   if (sel && !visible(sel)) location.hash = "k-" + sel.k;
   else if (kreis && !sel) panelRegion(kreis);
+  else if (near && pos && !sel) route();
 }
 function paint(f) { markers[f.id]?.setStyle(style(f)); }
 function initMap() {
@@ -243,6 +245,8 @@ function initMap() {
     return d;
   };
   key.addTo(map);
+  // Eigener Standort ueber den Brunnen, Antippen geht hindurch
+  Object.assign(map.createPane("me").style, {zIndex: 450, pointerEvents: "none"});
   layer = L.layerGroup();
   for (const r of D.regions) {
     const rings = (D.shapes[r.id] || []).map(outline);
@@ -262,8 +266,8 @@ function outline(flat) {
   for (let i = 0; i < flat.length; i += 2) out.push([(a += flat[i]) / 1000, (b += flat[i + 1]) / 1000]);
   return out;
 }
-// Einzelne Brunnen statt farbiger Flaechen: ab Zoom 9 oder wenn ein Kreis offen ist
-const detail = () => map.getZoom() >= 9 || (!!kreis && map.getZoom() >= 7);
+// Einzelne Brunnen statt farbiger Flaechen: ab Zoom 9 oder wenn ein Kreis oder "In meiner Naehe" offen ist
+const detail = () => map.getZoom() >= 9 || ((!!kreis || (near && !!pos)) && map.getZoom() >= 7);
 function areaStyle(r) {
   if (map && detail()) return {color: "#13242e", weight: r.id === kreis ? 3 : 1, opacity: r.id === kreis ? 0.9 : 0.35, fillOpacity: 0};
   const p = share([r]), c = r.n ? STEPS.find(s => p < s[1])[0] : STEPS[4][0], other = land && !r.id.startsWith(land);
@@ -288,26 +292,119 @@ function fit(ids) {
   if (b.isValid()) map.fitBounds(b, {padding: [12, 12]});
 }
 
+// ---------- In meiner Naehe ----------
+// Der Standort bleibt in dieser Variable: nicht gespeichert, nicht gesendet, nicht in der Adresse
+let pos = null, me = null, near = false, asked = 0, failText = "";
+function meters(aLat, aLon, bLat, bLon) {
+  const r = Math.PI / 180, h = Math.sin((bLat - aLat) * r / 2) ** 2
+    + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin((bLon - aLon) * r / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(h));
+}
+const far = m => m < 995 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m / 1000).toLocaleString("de-DE", {maximumFractionDigits: m < 99500 ? 1 : 0}) + " km";
+function heading(f) {
+  const y = f.lat - pos.lat, x = (f.lon - pos.lon) * Math.cos(pos.lat * Math.PI / 180);
+  return ["nördlich", "nordöstlich", "östlich", "südöstlich", "südlich", "südwestlich", "westlich", "nordwestlich"][Math.round(Math.atan2(x, y) / (Math.PI / 4) + 8) % 8];
+}
+// Nicht vorschlagen, was OpenStreetMap als kein Trinkwasser, defekt oder nicht oeffentlich fuehrt; im Winter auch nichts Saisonales
+const isWinter = () => [10, 11, 0, 1, 2].includes(new Date().getMonth());
+const seasonal = f => winterOff(f) || (!!f.t.seasonal && f.t.seasonal !== "no");
+const usable = f => visible(f) && (!warning(f) || /^(conditional|untreated)$/.test(tag(f, "drinking_water")) && !f.x) && !/^(private|no)$/.test(f.t.access || "");
+async function nearest(n) {
+  // Bundeslaender nach Entfernung laden, bis kein weiteres mehr einen naeheren Brunnen haben kann
+  const dist = {};
+  for (const r of D.regions) {
+    if (!r.n) continue;
+    const s = r.id.slice(0, 2), b = areas[r.id]?.getBounds(), clamp = (v, a, z) => Math.min(Math.max(v, a), z);
+    // 3 km Reserve: Die Umrisse sind vereinfacht
+    const m = b ? meters(pos.lat, pos.lon, clamp(pos.lat, b.getSouth(), b.getNorth()), clamp(pos.lon, b.getWest(), b.getEast())) - 3000 : 0;
+    dist[s] = Math.min(dist[s] ?? Infinity, m);
+  }
+  let best = [], left = 0;
+  const rest = Object.keys(dist).sort((a, b) => dist[a] - dist[b]);
+  while (rest.length && (best.length < n || dist[rest[0]] < best[n - 1].m)) {
+    await loadLand(rest.shift());
+    const all = D.fountains.filter(f => usable(f)).map(f => ({f, m: meters(pos.lat, pos.lon, f.lat, f.lon)})).sort((a, b) => a.m - b.m);
+    best = (isWinter() ? all.filter(x => !seasonal(x.f)) : all).slice(0, n);
+    left = isWinter() && best.length ? all.filter(x => seasonal(x.f) && x.m < best[best.length - 1].m).length : 0;
+  }
+  return {best, left};
+}
+function drawMe() {
+  me?.remove();
+  me = L.layerGroup([
+    L.circle([pos.lat, pos.lon], {radius: pos.acc, color: "#0060d0", weight: 1, fillOpacity: 0.08, interactive: false, pane: "me"}),
+    L.circleMarker([pos.lat, pos.lon], {radius: 8, color: "#fff", weight: 3, fillColor: "#0060d0", fillOpacity: 1, interactive: false, pane: "me"}),
+  ]).addTo(map);
+}
+const backHome = `<button class="back" data-go="start">← Alle Bundesländer</button><h2 style="margin-top:4px">In meiner Nähe</h2>`;
+function panelNear({best, left}) {
+  const hint = f => [seasonal(f) && "im Winter meist abgestellt", warning(f) && "⚠ " + warning(f), !warning(f) && caution(f) && "⚠ " + /<b>(.*?)\.<\/b>/.exec(caution(f))[1],
+    f.t.access === "customers" && "nur für Kunden", f.t.access === "permit" && "nur mit Berechtigung", f.t.fee === "yes" && "kostet"].filter(Boolean).join(" · ");
+  $("panel").innerHTML = `${backHome}
+    <p class="disclaimer">In OpenStreetMap als Trinkwasserstellen eingetragen, von mir nicht geprüft. <b>Maßgeblich ist die Beschilderung vor Ort.</b></p>
+    ${best[0].m > 50000 ? `<p class="note">Der nächste eingetragene Brunnen ist weit weg. Die Seite kennt nur Brunnen in Deutschland.</p>` : ""}
+    <ol class="list">${best.map(({f, m}) => `<li><button data-f="${esc(f.id)}"><span class="near">${far(m)} ${heading(f)}</span>${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}${hint(f) ? `<br><small>${esc(hint(f))}</small>` : ""}</button></li>`).join("")}</ol>
+    <p class="mut">Entfernung in Luftlinie.${pos.acc > 500 ? ` Dein Standort ist nur auf etwa ${far(pos.acc)} genau.` : ""}${left ? ` ${left === 1 ? "Ein näherer Brunnen ist" : left + " nähere Brunnen sind"} nicht dabei, weil ${left === 1 ? "er" : "sie"} im Winter meist abgestellt ${left === 1 ? "ist" : "sind"}.` : ""}${showC ? "" : " Friedhöfe sind ausgeblendet."}</p>
+    <p><button class="btn" data-near>Standort aktualisieren</button></p>
+    <p class="mut"><small>Deine genaue Position bleibt in deinem Browser. <a href="datenschutz.html">Datenschutz</a></small></p>`;
+  $("panel").scrollTop = 0;
+}
+function panelAsk(text) {
+  $("panel").innerHTML = `${backHome}<p${text ? ` class="note"` : ""}>${text || "Die Seite zeigt dir die fünf nächsten eingetragenen Wasserstellen. Dafür fragt dein Browser nach deinem Standort."}</p>
+    <p><button class="btn" data-near>${text ? "Noch einmal versuchen" : "Standort verwenden"}</button></p>
+    <p class="mut">Oder such deinen Kreis über die <button class="link" data-go="start">Übersicht</button>.</p>`;
+}
+function locate() {
+  if (!map) return;
+  const mine = ++asked;   // Eine weggeklickte Frage meldet sich je nach Browser nie zurueck
+  const fail = text => { pos = null; me?.remove(); failText = text; go("naehe"); };
+  if (!navigator.geolocation) return fail("Dein Browser kann keinen Standort ermitteln.");
+  document.querySelectorAll("[data-near]").forEach(b => { b.dataset.text ??= b.textContent; b.textContent = "Standort wird ermittelt …"; });
+  const reset = () => document.querySelectorAll("[data-near][data-text]").forEach(b => { b.textContent = b.dataset.text; delete b.dataset.text; });
+  navigator.geolocation.getCurrentPosition(p => {
+    if (mine !== asked) return;
+    reset();
+    pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy};
+    go("naehe");
+  }, e => {
+    if (mine !== asked) return;
+    reset();
+    fail(e.code === 1 ? "Der Standort ist für diese Seite nicht freigegeben. Du kannst ihn in den Einstellungen deines Browsers oder Geräts erlauben."
+      : "Dein Standort ließ sich gerade nicht ermitteln. Draußen oder mit eingeschaltetem WLAN klappt es oft besser.");
+  }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000});
+}
+
 // ---------- Routing ueber #l-<land>, #k-<kreis> und #<osm-id> ----------
 let turn = 0;
 async function route() {
   let h = "";
   try { h = decodeURIComponent(location.hash.slice(1)); } catch {}   // z. B. "#%"
   if (h === "mitmachen" || h === "regionen") return;
-  const me = ++turn, prev = sel; sel = null; if (prev) paint(prev);
+  const mine = ++turn, prev = sel; sel = null; if (prev) paint(prev);
   const toMap = () => $("map").scrollIntoView({behavior: "smooth"});
   const wait = () => { $("panel").textContent = "Brunnen werden geladen …"; };
+  if (!/^[nwr]\d+$/.test(h)) near = h === "naehe";   // von einem Brunnen geht es zurueck in die Liste
   try {
+    if (near && h === "naehe") {
+      kreis = land = "";
+      if (!pos) { update(); panelAsk(failText); failText = ""; return $("panel").scrollIntoView({block: "nearest"}); }
+      wait(); drawMe();
+      const found = await nearest(5); if (mine !== turn) return;
+      if (!found.best.length) return panelAsk("Kein passender Brunnen gefunden.");
+      const b = L.latLngBounds([[pos.lat, pos.lon], ...found.best.map(x => [x.f.lat, x.f.lon])]);
+      map.fitBounds(b, {padding: [30, 30], maxZoom: 16}); update();
+      panelNear(found); return reveal();
+    }
     if (h.startsWith("k-") && region(h.slice(2))) {
       kreis = h.slice(2); land = kreis.slice(0, 2);
       if (!loading[land]) wait();
       fit([kreis]); update(); toMap();
-      await loadLand(land); if (me !== turn) return;
+      await loadLand(land); if (mine !== turn) return;
       return panelRegion(kreis);
     }
     if (/^[nwr]\d+$/.test(h)) {
       // Direkter Link: Das Bundesland steht nicht in der Adresse, deshalb zur Not alle laden
-      if (!byId.has(h)) { wait(); await Promise.all([...new Set(D.regions.filter(r => r.n).map(r => r.id.slice(0, 2)))].map(loadLand)); if (me !== turn) return; }
+      if (!byId.has(h)) { wait(); await Promise.all([...new Set(D.regions.filter(r => r.n).map(r => r.id.slice(0, 2)))].map(loadLand)); if (mine !== turn) return; }
       const f = byId.get(h);
       if (f) {
         kreis = f.k; land = f.k.slice(0, 2); sel = f;
@@ -322,7 +419,7 @@ async function route() {
     const back = land; land = ""; panelHome(); if (back) map.fitBounds(GERMANY); update();
   } catch (e) {
     console.error(e);
-    if (me === turn) $("panel").innerHTML = failed;
+    if (mine === turn) $("panel").innerHTML = failed;
   }
 }
 
