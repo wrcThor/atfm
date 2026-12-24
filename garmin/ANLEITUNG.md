@@ -32,7 +32,7 @@ finden Brunnen teils auch offline, bringen sie aber nur mit einer geplanten Stre
 ## Das Wichtigste in Kürze
 
 1. Datei `TRINKBRUNNEN.PRG` auf den Edge in den Ordner `GARMIN/Apps` kopieren.
-2. Das Feld auf einer Datenseite einfügen. Ein kleines Feld genügt; nur wenn du Details zu den Brunnen lesen möchtest, sollte es die ganze Bildschirmbreite nutzen.
+2. Das Feld auf einer Datenseite einfügen. Ein kleines Feld genügt; nur wenn du Details zu den Brunnen lesen möchtest, sollte es die ganze Bildschirmbreite und mindestens die halbe Höhe nutzen.
 3. Losfahren. Der Pfeil zeigt zum nächsten Brunnen, bei 2 km Entfernung ertönt ein Ton und das Feld wird blau.
 4. Einmal tippen, dann wählen: **Favorit** speichert den Brunnen, **Navigation** führt dich hin.
 
@@ -63,7 +63,8 @@ finden Brunnen teils auch offline, bringen sie aber nur mit einer geplanten Stre
 
 **Wie groß soll das Feld sein?**
 - **Nur Richtung und Entfernung:** Ein kleines Feld reicht. In sehr flachen oder schmalen Feldern entfällt der Name.
-- **Auch Details lesen:** Nimm die ganze Bildschirmbreite und höchstens drei Felder untereinander. In kleineren Feldern erscheint beim Antippen nur die Auswahl „Favorit / Navigation“.
+- **Auch Details lesen (empfohlen):** Wähle das Feld so groß, dass die Details vollständig angezeigt werden, also die ganze Bildschirmbreite und mindestens die halbe Höhe. Nur dann siehst du alle Angaben und Warnungen aus OpenStreetMap.
+- **Bei drei Feldern untereinander** können die letzten Zeilen fehlen, ohne dass das Feld darauf hinweist. In noch kleineren Feldern erscheint beim Antippen nur die Auswahl „Favorit / Navigation“, ohne Angaben und Warnungen.
 
 ## Die Anzeige
 
