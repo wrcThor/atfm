@@ -16,7 +16,7 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 - `garmin/` – Datenfeld für den Garmin Edge 1050, das die Brunnen offline anzeigt ([Anleitung](garmin/ANLEITUNG.md))
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
-Die Website zeigt ganz Deutschland. Das Datenfeld enthält zurzeit Rheinland-Pfalz und Hessen.
+Die Website zeigt ganz Deutschland. Das Datenfeld ebenso.
 
 ## Bearbeitungsstand (23.12.2026)
 
@@ -25,7 +25,7 @@ Die Website zeigt ganz Deutschland. Das Datenfeld enthält zurzeit Rheinland-Pfa
 - Als Lücke zählen `bottle`, `seasonal` und `fee`, weil MapComplete diese bei Trinkbrunnen abfragt.
 - Daten: rund 11.700 Trinkwasserstellen in 396 von 401 Kreisen, nächtlich aktualisiert. Sind sie
   auffällig unvollständig, bricht das Update ab und der alte Stand bleibt online.
-- Offen: weitere Rückmeldungen im Forum abwarten, Datenfeld für ganz Deutschland.
+- Offen: weitere Rückmeldungen im Forum abwarten.
 - Impressum und Datenschutzerklärung sind online. Name und Anschrift setzt `build/legal.py` beim
   Veröffentlichen aus den Repository-Secrets ein, sie stehen nicht im Git-Verlauf.
 - Schrift und Leaflet liegen in `site/vendor/`; von Dritten lädt die Seite nur die Kartenkacheln.

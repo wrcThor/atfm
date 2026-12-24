@@ -15,7 +15,7 @@ import Toybox.Lang;
 // - Mit Ton meldet er sich erst wieder, wenn man weiter weg war als Warnradius + REARM_M und dann
 //   mehr als AGAIN_M zurueckgefahren ist. Wer einfach weiterfaehrt, bekommt keinen Pfeil nach hinten.
 class AlarmTracker {
-    static const PASS_HYST_M = 100.0;
+    static const PASS_HYST_M = 200.0; // Testfahrt 24.12.2026: 100 m waren zu knapp, wenn man den Brunnen noch sucht
     static const PASS_NEAR_M = 60.0;
     static const REARM_M = 1000.0;
     static const AGAIN_M = 200.0;

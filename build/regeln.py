@@ -9,6 +9,7 @@ _M = "(" + "|".join(MONTHS) + ")"
 RANGE = re.compile(rf"\b{_M}\b(?:\s*\d+)?(?:\s*-\s*{_M}\b)?")
 OFF = re.compile(r"\b(off|closed)\b")
 NOT_IN_WINTER = re.compile(r"\bno\s*@\s*\(?\s*winter", re.I)
+OWN_RISK = re.compile(r"eigene gefahr|own risk", re.I)
 BROKEN = ("broken", "closed", "out_of_order", "non-operational", "under_construction")
 
 
@@ -47,3 +48,10 @@ def not_drinkable(t):
 def out_of_order(t):
     return (tag(t, "disused") == "yes" or tag(t, "opening_hours") in ("closed", "off")
             or tag(t, "operational_status") in BROKEN)
+
+
+def doubtful(t):
+    """Nur eingeschraenkt trinkbar: auf der Website mit Warnung, nicht im Datenfeld. Der Grund oder None."""
+    if tag(t, "drinking_water") in ("untreated", "conditional"):
+        return f"drinking_water={tag(t, 'drinking_water')}"
+    return "auf eigene Gefahr" if OWN_RISK.search(f"{t.get('description') or ''} {t.get('note') or ''}") else None

@@ -7,6 +7,20 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 
 ## Unveröffentlicht
 
+### Neu
+- Ganz Deutschland statt nur Rheinland-Pfalz und Hessen: rund 10.000 Brunnen.
+- Das Feld sucht bis 50 km weit und zeigt damit auch in dünn besetzten Gegenden den nächsten Brunnen.
+- Deutlicher Hinweis in den Einstellungen und ganz oben in den Details: privates Hobbyprojekt, Wasserqualität und Angaben sind nicht geprüft, maßgeblich ist die Beschilderung vor Ort.
+- Empfehlung in den Hinweisen: Wähle das Feld so groß, dass alle Details zu sehen sind.
+
+### Geändert
+- Nach der Vorbeifahrt bleibt ein Brunnen 200 m lang sichtbar statt 100 m. So verlierst du ihn nicht, während du ihn noch suchst.
+- Warnungen stehen in den Details an erster Stelle.
+- Brunnen, die in OpenStreetMap als nur bedingt trinkbar, unbehandelt oder „auf eigene Gefahr“ eingetragen sind, fehlen im Datenfeld. Auf atfm.de stehen sie mit Warnung.
+- Auch Brunnen mit der Schreibweise `drinking_water=legal:no` sind ausgeschlossen.
+- Winterpausen werden auch erkannt, wenn sie nur in den Öffnungszeiten stehen, zum Beispiel „Mar-Oct“. Dauerhaft geschlossene Brunnen und solche im Bau fehlen.
+- „Geprüft“ heißt in den Details jetzt „OSM-Stand“. Gemeint war immer der Karteneintrag, nicht das Wasser.
+
 ## 2026.12.1 – 23.12.2026
 
 ### Neu

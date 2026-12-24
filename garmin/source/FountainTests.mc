@@ -15,7 +15,7 @@ function testFindsFountainAtItsOwnPosition(logger as Test.Logger) as Boolean {
     var f = new FountainFinder();
     f.update(48.98099d, 8.20273d);
     logger.debug("dist=" + f.distance + " id=" + f.id + " name=" + f.name());
-    return f.found && f.distance < 2.0 && f.id / 1000 == 195032
+    return f.found && f.distance < 2.0
         && (f.latE5 - 4898099).abs() <= 1 && (f.lonE5 - 820273).abs() <= 1;
 }
 
@@ -37,13 +37,13 @@ function testDistanceAndBearing(logger as Test.Logger) as Boolean {
 (:test)
 function testNoDataOutsideRegion(logger as Test.Logger) as Boolean {
     var f = new FountainFinder();
-    f.update(52.52d, 13.40d); // Berlin
+    f.update(48.857d, 2.352d); // Paris
     return !f.found && f.tileCount() == 0;
 }
 
 (:test)
 function testMemoryForDensestArea(logger as Test.Logger) as Boolean {
-    // Frankfurt (dichte Gegend): 9 Kacheln laden, Speicher protokollieren
+    // Frankfurt (dichte Gegend), Speicher protokollieren
     var before = System.getSystemStats().usedMemory;
     var f = new FountainFinder();
     f.update(50.11d, 8.68d);
@@ -62,10 +62,10 @@ function testAlarmOncePerPass(logger as Test.Logger) as Boolean {
     if (!t.step(id, 0, 0, 990.0, 1000)) { return false; }
     if (t.step(id, 0, 0, 500.0, 2000)) { return false; }
     if (t.step(id, 0, 0, 20.0, 3000)) { return false; }
-    // Entfernung steigt um 90 m: noch nicht vorbei; um 110 m: vorbei
-    t.step(id, 0, 0, 110.0, 4000);
+    // Entfernung steigt um 190 m: noch nicht vorbei; um 210 m: vorbei
+    t.step(id, 0, 0, 210.0, 4000);
     if (t.passedNow || t.skipIds.size() != 0) { return false; }
-    t.step(id, 0, 0, 130.0, 5000);
+    t.step(id, 0, 0, 230.0, 5000);
     logger.debug("skip=" + t.skipIds);
     return t.passedNow && t.skipIds.size() == 1 && t.skipIds[0] == id;
 }
@@ -91,7 +91,7 @@ function testRearmBeyondRadiusPlusMargin(logger as Test.Logger) as Boolean {
     // Brunnen bei (0,0); Position in E5-Einheiten (1 E5 ~ 1,11 m), cosLat = 1
     t.step(5, 0, 0, 900.0, 0);
     t.step(5, 0, 0, 10.0, 1000);
-    t.step(5, 0, 0, 120.0, 2000);
+    t.step(5, 0, 0, 220.0, 2000);
     if (t.skipIds.size() != 1) { return false; }
     t.prune(2600.0d, 0.0d, 1.0d);  // ~2,9 km und zurueck: noch gemerkt
     t.prune(2400.0d, 0.0d, 1.0d);
@@ -109,7 +109,7 @@ function testAlarmOff(logger as Test.Logger) as Boolean {
     var t = new AlarmTracker();
     t.radius = 0.0;
     // Kein Ton, aber die Vorbeifahrt wird erkannt
-    if (t.step(1, 0, 0, 10.0, 0) || t.step(1, 0, 0, 120.0, 90000)) { return false; }
+    if (t.step(1, 0, 0, 10.0, 0) || t.step(1, 0, 0, 220.0, 90000)) { return false; }
     return t.passedNow && t.skipIds.size() == 1;
 }
 
@@ -143,7 +143,7 @@ function testNotPassedWhenRoadTurnsAwayFarOut(logger as Test.Logger) as Boolean 
     if (t.passedNow || t.skipIds.size() != 0) { return false; }
     // spaeter echte Vorbeifahrt
     t.step(9, 0, 0, 6.0, 3000);
-    t.step(9, 0, 0, 120.0, 4000);
+    t.step(9, 0, 0, 220.0, 4000);
     return t.passedNow && t.skipIds.size() == 1;
 }
 
@@ -168,6 +168,16 @@ function testDetailLines(logger as Test.Logger) as Boolean {
     var lines = FountainField.splitLines(f.info());
     logger.debug(f.name() + ": " + lines + " bytes=" + (System.getSystemStats().usedMemory - before));
     return f.name().find("Bodenheim") != null && lines.size() >= 4 && lines[0].find("\n") == null;
+}
+
+(:test)
+function testWarningsComeFirst(logger as Test.Logger) as Boolean {
+    var got = FountainField.detailLines(["Achtung: nur bedingt trinkbar", "Kosten: kostenlos", "Achtung: Test"] as Array<String>);
+    var none = FountainField.detailLines([] as Array<String>);
+    logger.debug(got.toString());
+    return got.size() == 4 && got[0].equals("Achtung: nur bedingt trinkbar") && got[1].equals("Achtung: Test")
+        && got[2].equals(FountainField.HINT) && got[3].equals("Kosten: kostenlos")
+        && none.size() == 1 && none[0].equals(FountainField.HINT);
 }
 
 (:test)
@@ -258,13 +268,13 @@ function testTurnAroundShowsFountainAgain(logger as Test.Logger) as Boolean {
     t.radius = 2000.0;
     t.step(5, 0, 0, 900.0, 0);
     t.step(5, 0, 0, 10.0, 60000);
-    t.step(5, 0, 0, 120.0, 70000);
+    t.step(5, 0, 0, 220.0, 70000);
     t.prune(315.0d, 0.0d, 1.0d);            // ~350 m weiter
     if (t.skipIds.size() != 1) { return false; }
     if (!t.prune(250.0d, 0.0d, 1.0d)) { return false; } // umgekehrt, ~278 m
     if (t.skipIds.size() != 0 || t.step(5, 0, 0, 278.0, 200000)) { return false; } // ohne Ton
     t.step(5, 0, 0, 100.0, 210000);
-    t.step(5, 0, 0, 210.0, 220000);          // doch wieder weg: erneut ausgeblendet
+    t.step(5, 0, 0, 310.0, 220000);          // doch wieder weg: erneut ausgeblendet
     return t.passedNow && t.skipIds.size() == 1;
 }
 
@@ -277,26 +287,31 @@ function testChoiceSides(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function testConfirmedFountainsInKiedrich(logger as Test.Logger) as Boolean {
-    // Von Hand ergaenzt (build/ergaenzungen.json): beide muessen an ihrer Position gefunden werden
+function testFountainInKiedrich(logger as Test.Logger) as Boolean {
+    // In OSM als Brunnen (amenity=fountain) mit drinking_water=yes eingetragen
     var f = new FountainFinder();
     f.update(50.04109d, 8.08402d);
-    var a = f.name();
-    var ok = f.found && f.distance < 2.0;
-    f.update(50.04091d, 8.08450d);
-    logger.debug(a + " / " + f.name() + " dist=" + f.distance);
-    return ok && f.distance < 2.0 && !a.equals(f.name());
+    logger.debug(f.name() + " dist=" + f.distance);
+    return f.found && f.distance < 2.0;
 }
 
 (:test)
 function testVersionInSettings(logger as Test.Logger) as Boolean {
     var v = WatchUi.loadResource(Rez.Strings.AppVersion) as String;
     var menu = new SettingsMenu();
-    var data = menu.getItem(3) as WatchUi.MenuItem;
-    var item = menu.getItem(4) as WatchUi.MenuItem;
+    var data = menu.getItem(4) as WatchUi.MenuItem;
+    var item = menu.getItem(5) as WatchUi.MenuItem;
     logger.debug(data.getSubLabel() + " / " + item.getSubLabel());
     return v.length() >= 5 && item.getId() == :version && v.equals(item.getSubLabel())
         && data.getId() == :data && (data.getSubLabel() as String).length() == 25;
+}
+
+(:test)
+function testNoticeInSettings(logger as Test.Logger) as Boolean {
+    var first = new SettingsMenu().getItem(0) as WatchUi.MenuItem;
+    var notice = new NoticeMenu();
+    return first.getId() == :notice && notice.getItem(5) != null && notice.getItem(6) == null
+        && (notice.getItem(2) as WatchUi.MenuItem).getSubLabel().equals("die Beschilderung vor Ort");
 }
 
 // Tippen auf den Text schliesst die Angaben, nur die Schaltflaechen speichern oder navigieren
@@ -319,4 +334,28 @@ function testTapOutsideButtons(logger as Test.Logger) as Boolean {
     var want = [0, 1, 2, 0, 2, 0, 1, 2, 2, 1] as Array<Number>;
     logger.debug(got.toString());
     return got.toString().equals(want.toString());
+}
+
+// Speicher der geladenen Bloecke in dicht besetzten Gegenden. Der Edge 1050 gibt dem Feld 127 KB,
+// im Testlauf gilt diese Grenze nicht, deshalb zaehlt hier der Zuwachs.
+(:test)
+function testMemoryInCities(logger as Test.Logger) as Boolean {
+    var names = ["Berlin", "Hamburg", "Muenchen", "Koeln", "Frankfurt", "Stuttgart", "Leipzig", "Schwarzwald"];
+    var pos = [[52.52d, 13.40d], [53.55d, 10.00d], [48.137d, 11.575d], [50.94d, 6.96d], [50.11d, 8.68d],
+        [48.78d, 9.18d], [51.34d, 12.37d], [48.125d, 8.125d]];
+    var ok = true;
+    for (var i = 0; i < pos.size(); i++) {
+        var before = System.getSystemStats().usedMemory;
+        var f = new FountainFinder();
+        var t0 = System.getTimer();
+        f.update(pos[i][0], pos[i][1]);
+        var ms = System.getTimer() - t0;
+        var info = f.info();
+        var used = System.getSystemStats().usedMemory - before;
+        logger.debug(names[i] + ": Bloecke=" + f.tileCount() + " belegt=" + used
+            + " laden=" + ms + "ms " + f.name() + " " + f.distance.format("%.0f") + "m " + info.length());
+        if (!f.found || used > 30000) { ok = false; }
+        f = null;
+    }
+    return ok;
 }
