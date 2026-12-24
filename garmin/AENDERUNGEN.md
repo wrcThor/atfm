@@ -21,6 +21,9 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 - Winterpausen werden auch erkannt, wenn sie nur in den Öffnungszeiten stehen, zum Beispiel „Mar-Oct“. Dauerhaft geschlossene Brunnen und solche im Bau fehlen.
 - „Geprüft“ heißt in den Details jetzt „OSM-Stand“. Gemeint war immer der Karteneintrag, nicht das Wasser.
 
+### Daten
+- Brunnendaten vom 23.12.2026: 10.055 Brunnen, 8.671 neu, 4 geändert, 1 entfallen.
+
 ## 2026.12.1 – 23.12.2026
 
 ### Neu
