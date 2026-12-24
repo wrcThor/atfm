@@ -10,7 +10,7 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 |---|---|
 | **Gerät** | Garmin Edge 1050 |
 | **Gebiet** | ganz Deutschland, rund 10.000 Brunnen |
-| **Datenstand** | 21. Dezember 2026, aus OpenStreetMap |
+| **Datenstand** | 23. Dezember 2026, aus OpenStreetMap |
 | **Status** | Testversion |
 
 **Inhalt:** [Vorteile](#was-ist-der-vorteil) · [Das Wichtigste](#das-wichtigste-in-kürze) · [Installieren](#installieren) · [Einrichten](#auf-einer-datenseite-einrichten) · [Anzeige](#die-anzeige) · [Ton](#wann-der-ton-kommt) · [Antippen](#antippen-favorit-oder-navigation) · [Favoriten](#gespeicherte-brunnen) · [Einstellungen](#einstellungen) · [Probleme](#wenn-etwas-nicht-klappt) · [Grenzen](#gut-zu-wissen)

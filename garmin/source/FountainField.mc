@@ -94,13 +94,14 @@ class FountainField extends WatchUi.DataField {
             log("PASSED");
         }
         if (_ticks % 60 == 1) {
-            log(deg[0].format("%.5f") + "," + deg[1].format("%.5f") + " d=" + _guide.finder.distance.format("%.0f")
+            log("d=" + _guide.finder.distance.format("%.0f")
                 + " id=" + _guide.finder.id + " a=" + _guide.ahead().format("%.1f") + " r=" + _guide.right().format("%.1f")
                 + " m=" + System.getSystemStats().usedMemory);
         }
     }
 
-    // Der Edge behaelt nur die letzten etwa 5 bis 10 KB: Ereignisse sofort, die Position nur einmal je Minute
+    // Der Edge behaelt nur die letzten etwa 5 bis 10 KB: Ereignisse sofort, den Zustand einmal je Minute.
+    // Koordinaten gehoeren nicht hinein: Das Feld laeuft auch bei Fremden
     private function log(s as String) as Void {
         var t = System.getClockTime();
         System.println(t.hour.format("%02d") + ":" + t.min.format("%02d") + ":" + t.sec.format("%02d") + " " + s);

@@ -51,7 +51,7 @@ saisonale und eingeschränkt zugängliche nur gekennzeichnet.
 ## Fehlersuche
 
 Liegt auf dem Edge eine leere Datei `GARMIN/Apps/LOGS/TRINKBRUNNEN.TXT`, schreibt das Datenfeld ein Protokoll hinein.
-**Achtung:** Es enthält alle 10 Sekunden deine genaue Position. Lösche die Datei nach dem Test und veröffentliche sie nicht.
+Es enthält keine Koordinaten, aber Uhrzeiten und die Kennungen der Brunnen in deiner Nähe. Daraus lässt sich ungefähr ablesen, wo du warst. Lösche die Datei nach dem Test und veröffentliche sie nicht.
 
 ## Lizenz des Programmcodes
 

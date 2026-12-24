@@ -16,6 +16,7 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 ### Geändert
 - Nach der Vorbeifahrt bleibt ein Brunnen 200 m lang sichtbar statt 100 m. So verlierst du ihn nicht, während du ihn noch suchst.
 - Warnungen stehen in den Details an erster Stelle.
+- Das Protokoll für Tester enthält keine Koordinaten mehr.
 - Brunnen, die in OpenStreetMap als nur bedingt trinkbar, unbehandelt oder „auf eigene Gefahr“ eingetragen sind, fehlen im Datenfeld. Auf atfm.de stehen sie mit Warnung.
 - Auch Brunnen mit der Schreibweise `drinking_water=legal:no` sind ausgeschlossen.
 - Winterpausen werden auch erkannt, wenn sie nur in den Öffnungszeiten stehen, zum Beispiel „Mar-Oct“. Dauerhaft geschlossene Brunnen und solche im Bau fehlen.
