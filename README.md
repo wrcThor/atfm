@@ -12,8 +12,10 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 - `build/kreise.py` – vereinfacht die Kreisgrenzen für die Übersichtskarte (`site/data/kreise.json`)
 - `build/teilen.py` – teilt die Daten vor jeder Veröffentlichung je Bundesland auf, damit das Handy wenig laden muss.
   Vor dem Öffnen der Seite auf dem eigenen Rechner einmal ausführen
-- `build/test_fetch.py`, `build/test_teilen.py` – Tests, ohne Netz
+- `build/test_fetch.py`, `build/test_teilen.py` – Tests, ohne Netz, laufen vor jeder Veröffentlichung
+- `build/live.py` – prüft danach, ob der neue Stand online und vollständig ist
 - `garmin/` – Datenfeld für Garmin-Edge-Radcomputer, das die Brunnen offline anzeigt ([Anleitung](garmin/ANLEITUNG.md))
+- `.github/workflows/pruefung.yml` – testet Pull Requests, veröffentlicht nichts
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
 Die Website zeigt ganz Deutschland. Das Datenfeld ebenso.
