@@ -9,13 +9,15 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 
 ### Neu
 - Ganz Deutschland statt nur Rheinland-Pfalz und Hessen: rund 10.000 Brunnen.
+- Neben dem Edge 1050 jetzt auch für Edge 540, 550, 840, 850, 1040, 1060, Explore 3, Explore 3 Plus und MTB. Diese Modelle sind bisher nur im Simulator getestet. Edge 540, 550 und MTB haben keinen Touchscreen, dort gibt es keine Details, keinen Favoriten und keine Navigation.
 - Das Feld sucht bis 50 km weit und zeigt damit auch in dünn besetzten Gegenden den nächsten Brunnen.
 - Deutlicher Hinweis in den Einstellungen und ganz oben in den Details: privates Hobbyprojekt, Wasserqualität und Angaben sind nicht geprüft, maßgeblich ist die Beschilderung vor Ort.
 - Empfehlung in den Hinweisen: Wähle das Feld so groß, dass alle Details zu sehen sind.
 
 ### Geändert
+- Wasserstellen auf Friedhöfen sind jetzt ab Werk ausgeblendet, wie saisonale Brunnen im Winter. Beides lässt sich in den Einstellungen einschalten. Hast du schon eine Testversion, kann deine bisherige Einstellung erhalten bleiben.
 - Nach der Vorbeifahrt bleibt ein Brunnen 200 m lang sichtbar statt 100 m. So verlierst du ihn nicht, während du ihn noch suchst.
-- Warnungen stehen in den Details an erster Stelle.
+- Warnungen stehen in den Details an erster Stelle, und ein „!“ hinter dem Namen zeigt sie schon vorher an. Es bedeutet auf allen Modellen dasselbe: eingeschränkter Zugang, Kosten oder eine Warnung. Erklärt ist es in den Einstellungen und in der Anleitung.
 - Das Protokoll für Tester enthält keine Koordinaten mehr.
 - Brunnen, die in OpenStreetMap als nur bedingt trinkbar, unbehandelt oder „auf eigene Gefahr“ eingetragen sind, fehlen im Datenfeld. Auf atfm.de stehen sie mit Warnung.
 - Auch Brunnen mit der Schreibweise `drinking_water=legal:no` sind ausgeschlossen.

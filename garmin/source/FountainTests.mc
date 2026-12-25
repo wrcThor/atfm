@@ -182,8 +182,9 @@ function testWarningsComeFirst(logger as Test.Logger) as Boolean {
 
 (:test)
 function testFontsFitField(logger as Test.Logger) as Boolean {
-    // 3 Felder untereinander: 480 x 265
-    var ref = Graphics.createBufferedBitmap({:width => 480, :height => 265});
+    // 3 Felder untereinander
+    var ds = System.getDeviceSettings();
+    var ref = Graphics.createBufferedBitmap({:width => ds.screenWidth, :height => ds.screenHeight / 3 - 1});
     var dc = (ref.get() as Graphics.BufferedBitmap).getDc();
     var fonts = [Graphics.FONT_XTINY, Graphics.FONT_TINY, Graphics.FONT_SMALL, Graphics.FONT_MEDIUM, Graphics.FONT_LARGE,
         Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_THAI_HOT];
@@ -191,16 +192,40 @@ function testFontsFitField(logger as Test.Logger) as Boolean {
         logger.debug("font " + i + " h=" + dc.getFontHeight(fonts[i]) + " asc=" + Graphics.getFontAscent(fonts[i])
             + " w(1,4)=" + dc.getTextWidthInPixels("1,4", fonts[i]) + " w(name)=" + dc.getTextWidthInPixels("Brunnen Bodenheim", fonts[i]));
     }
-    // "Navigation" muss auch in die Schaltflaeche eines halb breiten Felds passen (239 / 2 - 6 - 8)
+    // Schaltflaeche in voller Breite: "Navigation"; im halb breiten Feld mindestens "Navi" und "Favorit"
     var nav = dc.getTextWidthInPixels("Navigation", Graphics.FONT_XTINY);
-    logger.debug("w(Navigation)=" + nav);
-    return nav <= 105 && dc.getTextWidthInPixels("Brunnen Bodenheim", Graphics.FONT_XTINY) < 468;
+    var fav = dc.getTextWidthInPixels("Favorit", Graphics.FONT_XTINY);
+    var half = ds.screenWidth / 2 - 1;
+    logger.debug("screen=" + ds.screenWidth + "x" + ds.screenHeight + " touch=" + ds.isTouchScreen
+        + " w(Navigation)=" + nav + " w(Favorit)=" + fav);
+    return nav <= half - 14 && (!ds.isTouchScreen || fav <= half / 2 - 14)
+        && dc.getTextWidthInPixels("Brunnen Bodenheim", Graphics.FONT_XTINY) < ds.screenWidth - 12;
+}
+
+// Haftung: Warnung und Hinweis muessen auch bei drei Feldern untereinander ganz zu lesen sein
+(:test)
+function testWarningFitsThirdOfScreen(logger as Test.Logger) as Boolean {
+    var ds = System.getDeviceSettings();
+    var h = ds.screenHeight / 3 - 1;
+    var ref = Graphics.createBufferedBitmap({:width => ds.screenWidth, :height => h});
+    var dc = (ref.get() as Graphics.BufferedBitmap).getDc();
+    var all = FountainField.TEXT_FONTS;
+    var free = h - FountainField.buttonHeight(h, ds.screenHeight);
+    var title = dc.getFontHeight(FountainField.fit(dc, "Friedhof Bodenheim", all, ds.screenWidth - 12, free * 0.25));
+    var font = Graphics.FONT_XTINY;
+    var lines = FountainField.wrap(dc, ["Achtung: Friedhof, Trinkbarkeit unbestätigt", FountainField.HINT] as Array<String>,
+        font, ds.screenWidth - 16);
+    logger.debug("Platz=" + (free - title) + " noetig=" + (lines.size() * dc.getFontHeight(font)) + " " + lines);
+    return !ds.isTouchScreen || lines.size() * dc.getFontHeight(font) <= free - title;
 }
 
 (:test)
 function testFieldDrawsAllViews(logger as Test.Logger) as Boolean {
-    // Alle Ansichten in den Feldgroessen des Edge 1050 zeichnen
-    var sizes = [[480, 800], [480, 399], [480, 265], [480, 159], [239, 159], [239, 100]];
+    // Alle Ansichten in den ueblichen Feldgroessen zeichnen (Edge 1050: 480 x 800 bis 239 x 100)
+    var ds = System.getDeviceSettings();
+    var w = ds.screenWidth;
+    var h = ds.screenHeight;
+    var sizes = [[w, h], [w, h / 2 - 1], [w, h / 3 - 1], [w, h / 5 - 1], [w / 2 - 1, h / 5 - 1], [w / 2 - 1, h / 8]];
     var f = new FountainField();
     var info = new Activity.Info();
     info.currentLocation = new Position.Location({:latitude => 49.9275d, :longitude => 8.3039d, :format => :degrees});
@@ -310,7 +335,8 @@ function testVersionInSettings(logger as Test.Logger) as Boolean {
 function testNoticeInSettings(logger as Test.Logger) as Boolean {
     var first = new SettingsMenu().getItem(0) as WatchUi.MenuItem;
     var notice = new NoticeMenu();
-    return first.getId() == :notice && notice.getItem(5) != null && notice.getItem(6) == null
+    return first.getId() == :notice && notice.getItem(6) != null && notice.getItem(7) == null
+        && (notice.getItem(4) as WatchUi.MenuItem).getLabel().equals("! hinter dem Namen")
         && (notice.getItem(2) as WatchUi.MenuItem).getSubLabel().equals("die Beschilderung vor Ort");
 }
 

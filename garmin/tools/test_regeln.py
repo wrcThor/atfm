@@ -4,6 +4,7 @@ an konstruierten Sonderfaellen. Aufruf: python3 garmin/tools/test_regeln.py (bra
 import collections
 import itertools
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -45,7 +46,17 @@ def website(fountains):
     return json.loads(subprocess.run(["node", "-e", code], input=json.dumps(fountains), capture_output=True, text=True, check=True).stdout)
 
 
+def defaults():
+    """Ab Werk ausgeblendet: saisonale Brunnen im Winter und Wasserstellen auf Friedhoefen, auch wenn der Edge keinen Wert liefert."""
+    props = (ROOT / "garmin/resources/properties/properties.xml").read_text(encoding="utf-8")
+    code = (ROOT / "garmin/source/AlarmSettings.mc").read_text(encoding="utf-8")
+    for key in ("showSeasonal", "showCemetery"):
+        if not re.search(rf'id="{key}" type="boolean">false<', props) or not re.search(rf"function {key}\(\).*?\? v : false;", code, re.S):
+            raise SystemExit(f"{key} muss ab Werk aus sein")
+
+
 def main():
+    defaults()
     real = json.loads((ROOT / "site/data/fountains.json").read_text(encoding="utf-8"))["fountains"]
     every, wrong = [*real, *special_cases()], collections.defaultdict(list)
     for f, web in zip(every, website(every)):

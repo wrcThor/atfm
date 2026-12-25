@@ -1,5 +1,6 @@
 import Toybox.Application;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 // Einstellungen: Warnradius, saisonale Brunnen im Winter und Wasserstellen auf Friedhoefen anzeigen.
@@ -33,7 +34,7 @@ module AlarmSettings {
 
     function showCemetery() as Boolean {
         var v = Application.Properties.getValue(KEY_CEMETERY);
-        return (v instanceof Boolean) ? v : true;
+        return (v instanceof Boolean) ? v : false;
     }
 
     function label(m as Number) as String {
@@ -83,7 +84,9 @@ class NoticeMenu extends WatchUi.Menu2 {
         Menu2.initialize({:title => "Hinweis"});
         var rows = [["Wasserqualität", "wird nicht geprüft"], ["Angaben", "ungeprüft, evtl. veraltet"],
             ["Maßgeblich ist", "die Beschilderung vor Ort"], ["Daten", "aus OpenStreetMap"],
-            ["Feldgröße so wählen,", "dass alle Details passen"],
+            ["! hinter dem Namen", "Zugang, Kosten, Warnung"],
+            System.getDeviceSettings().isTouchScreen ? ["Feldgröße so wählen,", "dass alle Details passen"]
+                : ["Grund für das !", "auf atfm.de nachlesen"],
             ["Privates Hobbyprojekt", "kostenlos, ohne Gewinn"]] as Array<Array<String>>;
         for (var i = 0; i < rows.size(); i++) {
             addItem(new WatchUi.MenuItem(rows[i][0], rows[i][1], i, null));

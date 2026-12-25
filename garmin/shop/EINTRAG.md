@@ -1,7 +1,7 @@
 # Eintrag im Connect IQ-Shop
 
 Vorlage zum Einfügen. Gilt für die Version mit den Daten für ganz Deutschland, nicht für 2026.12.1.
-Vor dem Einreichen prüfen: Gerät, Anzahl der Brunnen, Datenstand und „Neu in dieser Version“.
+Höchstens 4.000 Zeichen je Beschreibung. Vor dem Einreichen prüfen: Modelle, Anzahl der Brunnen, Datenstand und „Neu in dieser Version“.
 
 ## Schritt 1: Datei hochladen
 
@@ -37,15 +37,16 @@ WICHTIG: Privates, kostenloses Hobbyprojekt ohne Gewinnerzielungsabsicht. Die Da
 
 Zeigt dir während der Fahrt den nächsten Trinkbrunnen: Name, Entfernung und Richtung. Kommst du in die Nähe, gibt es einen Ton. Alles direkt auf dem Edge, ohne Handy, ohne Internet und ohne geplante Strecke.
 
-Die Brunnen sind auf dem Gerät gespeichert, und gesucht wird immer von deiner aktuellen Position aus. Das Feld hilft dir deshalb auch bei spontanen Fahrten, bei Umwegen und Umleitungen und im Funkloch.
+Gesucht wird immer von deiner aktuellen Position aus. Das hilft auch bei spontanen Fahrten, bei Umwegen und Umleitungen und im Funkloch.
 
 FUNKTIONEN
 • Rund 10.000 Brunnen und Wasserhähne in ganz Deutschland, die in OpenStreetMap als Trinkwasserstelle eingetragen sind
 • Pfeil zum Brunnen und Entfernung in Luftlinie
 • Ton und blaues Feld, sobald ein Brunnen im Warnradius liegt (1 bis 5 km, abschaltbar)
-• Antippen zeigt, was bekannt ist: Flaschen füllen, Winterbetrieb, Kosten, Rollstuhl, Öffnungszeiten
-• Brunnen als Favorit speichern oder direkt hinfahren
-• Saisonale Brunnen im Winter und Wasserstellen auf Friedhöfen lassen sich ausblenden
+• Antippen zeigt, was bekannt ist: Flaschen füllen, Winterbetrieb, Kosten, Rollstuhl, Öffnungszeiten (nur mit Touchscreen)
+• Brunnen als Favorit speichern oder direkt hinfahren (nur mit Touchscreen)
+• Zeichen hinter dem Namen: „!“ = eingeschränkter Zugang, Kosten oder Warnung, „*“ = saisonal
+• Ab Werk ausgeblendet, aber einschaltbar: Wasserstellen auf Friedhöfen (rund 2.000) und saisonale Brunnen im Winter
 
 SO GEHT'S
 Füge das Feld auf einer Datenseite hinzu, Kategorie „Connect IQ“. Für Pfeil und Entfernung reicht ein kleines Feld.
@@ -56,15 +57,20 @@ Mehr zu den einzelnen Trinkbrunnen findest du auf https://atfm.de
 
 Anleitung: https://github.com/wrcThor/atfm/blob/main/garmin/ANLEITUNG.md
 
+MODELLE UND EINSCHRÄNKUNGEN
+• Edge 840, 850, 1040, 1050, 1060, Explore 3, Explore 3 Plus: alle Funktionen
+• Edge 540, 550, MTB (ohne Touchscreen): nur Name, Pfeil, Entfernung und Ton. Keine Details, kein Favorit, keine Navigation, keine Warnhinweise. Steht „!“ hinter dem Namen, sieh auf atfm.de nach. Nimm ein Feld in voller Breite.
+• Auf echten Geräten getestet: Edge 1050 und eine eigene Fassung auf dem Edge 1000 (nicht im Shop). Alle anderen nur im Simulator. Rückmeldungen gern an kontakt@atfm.de
+
 BITTE BEACHTEN
-• Nur für den Edge 1050. Die Texte sind auf Deutsch.
+• Die Texte sind auf Deutsch.
 • Nur Brunnen in Deutschland. Ist der nächste mehr als 50 km entfernt, zeigt das Feld keinen an.
-• Keine Garantie: Ob ein Brunnen läuft und ob sein Wasser zum Trinken gedacht ist, zeigt nur die Beschilderung vor Ort. Bist du unsicher, trink das Wasser nicht. Nimm immer eine Reserve mit.
+• Ob ein Brunnen läuft, siehst du erst vor Ort. Bist du unsicher, trink das Wasser nicht. Nimm immer eine Reserve mit.
 • Nicht jeder Brunnen ist erfasst. Neue Brunnen kommen mit einer neuen Version des Datenfelds.
 • Bediene das Feld nicht während der Fahrt, sondern im Stehen.
 
 BEKANNTE PROBLEME
-• In schmalen Feldern werden lange Namen abgeschnitten. Dann können auch die Zeichen dahinter fehlen: „*“ für saisonal, „!“ für eingeschränkten Zugang oder Kosten. Abhilfe: das Feld breiter machen oder antippen und die Details lesen.
+• In schmalen Feldern werden lange Namen abgeschnitten. Dann können auch die Zeichen „*“ und „!“ dahinter fehlen. Abhilfe: das Feld breiter machen oder antippen und die Details lesen.
 • Läuft der Edge etwa 25 Tage ohne Neustart, reagiert das Feld möglicherweise nicht mehr auf Antippen. Abhilfe: Edge neu starten.
 • „Gespeichert“ kann auch erscheinen, wenn der Edge den Brunnen nicht übernommen hat, zum Beispiel bei voller Favoritenliste. Sieh im Zweifel unter „Favoriten“ nach.
 
@@ -89,9 +95,10 @@ FEATURES
 • About 10,000 fountains and taps across Germany that are listed as drinking water points in OpenStreetMap
 • Arrow to the fountain and straight-line distance
 • Tone and blue field as soon as a fountain is within your alert radius (1 to 5 km, can be turned off)
-• Tap to see what is known: bottle filling, winter operation, cost, wheelchair access, opening hours
-• Save a fountain as a favourite or navigate straight to it
-• Hide seasonal fountains in winter and water points in cemeteries
+• Tap to see what is known: bottle filling, winter operation, cost, wheelchair access, opening hours (touchscreen only)
+• Save a fountain as a favourite or navigate straight to it (touchscreen only)
+• Marks after the name: "!" = restricted access, fee or warning, "*" = seasonal
+• Hidden by default, can be turned on: water points in cemeteries (about 2,000) and seasonal fountains in winter
 
 HOW TO USE
 Add the field to a data screen, category "Connect IQ". A small field is enough for arrow and distance.
@@ -102,15 +109,20 @@ More about each fountain: https://atfm.de (in German)
 
 Guide (in German): https://github.com/wrcThor/atfm/blob/main/garmin/ANLEITUNG.md
 
+MODELS AND LIMITATIONS
+• Edge 840, 850, 1040, 1050, 1060, Explore 3, Explore 3 Plus: all features
+• Edge 540, 550, MTB (no touchscreen): name, arrow, distance and tone only. No details, no favourites, no navigation. You cannot read warnings there either: if you see "!" after the name, check atfm.de. Use a full-width field.
+• Tested on real devices: Edge 1050, and a separate build on the Edge 1000 (not in the store). All other models have only been tested in the simulator. Feedback is welcome: kontakt@atfm.de
+
 PLEASE NOTE
-• For the Edge 1050 only. All texts in the field are in German.
+• All texts in the field are in German.
 • Fountains in Germany only. Nothing is shown if the nearest one is more than 50 km away.
 • No guarantee: only the signs on site show whether a fountain is running and whether its water is meant for drinking. If in doubt, do not drink it. Always carry spare water.
 • Not every fountain is included. New ones arrive with a new version of the data field.
 • Do not operate the field while riding. Stop first.
 
 KNOWN ISSUES
-• Long names are cut off in narrow fields. The marks after the name can then be missing too: "*" for seasonal, "!" for restricted access or a fee. Workaround: use a wider field, or tap it and read the details.
+• Long names are cut off in narrow fields. The marks "*" and "!" after the name can then be missing too. Workaround: use a wider field, or tap it and read the details.
 • If the Edge runs for about 25 days without a restart, the field may stop responding to taps. Workaround: restart the Edge.
 • "Gespeichert" (saved) may appear even if the Edge did not store the fountain, for example because the list of favourites is full. If in doubt, check your favourites.
 

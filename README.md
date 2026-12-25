@@ -13,7 +13,7 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 - `build/teilen.py` – teilt die Daten vor jeder Veröffentlichung je Bundesland auf, damit das Handy wenig laden muss.
   Vor dem Öffnen der Seite auf dem eigenen Rechner einmal ausführen
 - `build/test_fetch.py`, `build/test_teilen.py` – Tests, ohne Netz
-- `garmin/` – Datenfeld für den Garmin Edge 1050, das die Brunnen offline anzeigt ([Anleitung](garmin/ANLEITUNG.md))
+- `garmin/` – Datenfeld für Garmin-Edge-Radcomputer, das die Brunnen offline anzeigt ([Anleitung](garmin/ANLEITUNG.md))
 - `.github/workflows/pages.yml` – aktualisiert die Daten jede Nacht und veröffentlicht per GitHub Pages
 
 Die Website zeigt ganz Deutschland. Das Datenfeld ebenso.

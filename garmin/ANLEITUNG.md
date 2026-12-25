@@ -8,10 +8,22 @@ Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und o
 
 | | |
 |---|---|
-| **Gerät** | Garmin Edge 1050 |
+| **Geräte** | Garmin Edge 540, 550, 840, 850, 1040, 1050, 1060, Explore 3, Explore 3 Plus und MTB |
 | **Gebiet** | ganz Deutschland, rund 10.000 Brunnen |
 | **Datenstand** | 23. Dezember 2026, aus OpenStreetMap |
 | **Status** | Testversion |
+
+**Was kann welches Modell?**
+
+| Modell | Name, Pfeil, Entfernung, Ton | Antippen: Details, Favorit, Navigation | Getestet |
+|---|---|---|---|
+| Edge 1050 | ja | ja | auf dem Gerät und unterwegs |
+| Edge 840, 850, 1040, 1060, Explore 3, Explore 3 Plus | ja | ja | nur im Simulator |
+| Edge 540, 550, MTB (ohne Touchscreen) | ja | **nein** | nur im Simulator |
+
+Auf Modellen ohne Touchscreen kannst du auch **keine Warnhinweise lesen**. Ein `!` hinter dem Namen zeigt wie auf allen Modellen, dass es einen gibt ([Bedeutung](#was-das-ausrufezeichen-bedeutet)).
+Sieh dann auf [atfm.de](https://atfm.de) nach. Wähle auf diesen Modellen ein Feld in voller Breite, sonst kann das Zeichen fehlen.
+Eine eigene Fassung lief auch auf dem Edge 1000, sie ist nicht im Shop. Läuft etwas auf deinem Modell nicht? Schreib an kontakt@atfm.de.
 
 **Inhalt:** [Vorteile](#was-ist-der-vorteil) · [Das Wichtigste](#das-wichtigste-in-kürze) · [Installieren](#installieren) · [Einrichten](#auf-einer-datenseite-einrichten) · [Anzeige](#die-anzeige) · [Ton](#wann-der-ton-kommt) · [Antippen](#antippen-favorit-oder-navigation) · [Favoriten](#gespeicherte-brunnen) · [Einstellungen](#einstellungen) · [Probleme](#wenn-etwas-nicht-klappt) · [Grenzen](#gut-zu-wissen)
 
@@ -89,7 +101,25 @@ Nach etwa 12 Metern Fahrt verschwindet der Ring.
 | Zeichen | Bedeutung |
 |---|---|
 | `*` | Nur saisonal in Betrieb, im Winter meist abgestellt |
-| `!` | Eingeschränkter Zugang (zum Beispiel nur für Kunden) oder kostenpflichtig |
+| `!` | Achtung, zu diesem Brunnen gibt es einen Hinweis, siehe unten |
+
+### Was das Ausrufezeichen bedeutet
+
+Das `!` steht auf allen Modellen aus denselben Gründen hinter dem Namen:
+
+| Grund | Was du tun solltest |
+|---|---|
+| **Eingeschränkter Zugang:** privat, nur für Kunden, nur mit Erlaubnis | Vorher fragen oder zum nächsten Brunnen fahren |
+| **Kostenpflichtig** | Kleingeld bereithalten |
+| **Heilwasser** | Die Höchstmenge auf dem Schild beachten |
+| **Friedhof, Trinkbarkeit unbestätigt** (nur, wenn du Friedhöfe eingeschaltet hast) | Nur trinken, wenn das Schild vor Ort es erlaubt |
+
+**Den Grund nachlesen:**
+
+- **Mit Touchscreen:** Tippe das Feld an. Der Grund steht in den Details, Warnungen zum Wasser ganz oben.
+- **Ohne Touchscreen (Edge 540, 550, MTB):** Suche den Brunnen auf [atfm.de](https://atfm.de). Am Edge lässt sich der Grund nicht anzeigen.
+
+**Kein `!` heißt nicht, dass das Wasser geprüft ist.** In schmalen Feldern kann das Zeichen bei langen Namen fehlen, und nicht jeder Hinweis steht in OpenStreetMap. Maßgeblich ist die Beschilderung vor Ort.
 
 **Meldungen**
 
@@ -141,7 +171,7 @@ So kommst du auf dem Edge dorthin:
 | **Wichtiger Hinweis** | nur Anzeige: privates Hobbyprojekt, Wasserqualität und Angaben ungeprüft | – |
 | **Warnradius** | Aus, 1, 2, 3, 4 oder 5 km | 2 km |
 | **Saisonale im Winter** | an oder aus | aus |
-| **Auf Friedhöfen** | an oder aus | an |
+| **Auf Friedhöfen** | an oder aus | aus |
 | **Brunnendaten** | nur Anzeige: Quelle und Stand | – |
 | **Version** | nur Anzeige: Jahr, Monat, laufende Nummer, siehe [Änderungen](AENDERUNGEN.md) | – |
 
@@ -149,7 +179,7 @@ So kommst du auf dem Edge dorthin:
 - **Welcher Warnradius?** 2 km passen für die meisten Touren. In der Stadt ist 1 km sinnvoller, in dünn besiedelten Gegenden bis zu 5 km.
 - **„Aus“** schaltet den Ton und die blaue Farbe ab. Der nächste Brunnen wird weiter angezeigt.
 - **„Saisonale im Winter“** gilt von November bis März. Bei „aus“ sind saisonale Brunnen ausgeblendet, weil sie dann meist abgestellt sind. Bei „an“ werden sie trotzdem angezeigt.
-- **„Auf Friedhöfen“:** Viele Wasserhähne auf Friedhöfen sind nur zum Gießen gedacht. Steht in OpenStreetMap nicht ausdrücklich, dass das Wasser trinkbar ist, weisen die Details darauf hin. Mit „aus“ blendest du alle Wasserstellen auf Friedhöfen aus.
+- **„Auf Friedhöfen“:** Viele Wasserhähne auf Friedhöfen sind nur zum Gießen gedacht. Steht in OpenStreetMap nicht ausdrücklich, dass das Wasser trinkbar ist, weisen die Details darauf hin. Deshalb sind alle Wasserstellen auf Friedhöfen ab Werk ausgeblendet. Mit „an“ werden sie angezeigt, das sind rund 2.000 zusätzlich.
 
 ## Wenn etwas nicht klappt
 
@@ -161,7 +191,7 @@ So kommst du auf dem Edge dorthin:
 | Tippen bewirkt nichts | Details gibt es nur, wenn gerade ein Brunnen angezeigt wird. Tippe mitten auf das Feld. |
 | „Nicht gestartet“ beim Tippen auf Navigation | Speichere den Brunnen als Favorit und starte die Navigation über **Navigation > Favoriten**. |
 | „Nicht gespeichert“ | Der Edge hat den Ort nicht angenommen. Lösche nicht mehr benötigte Favoriten und versuche es erneut. |
-| Ein bekannter Brunnen fehlt | Er ist vielleicht saisonal oder auf einem Friedhof und ausgeblendet, nicht als trinkbar eingetragen, eine ungeprüfte Quelle oder fehlt noch in OpenStreetMap. |
+| Ein bekannter Brunnen fehlt | Er ist vielleicht saisonal oder auf einem Friedhof und deshalb ab Werk ausgeblendet (siehe [Einstellungen](#einstellungen)), nicht als trinkbar eingetragen, eine ungeprüfte Quelle oder fehlt noch in OpenStreetMap. |
 
 ## Gut zu wissen
 

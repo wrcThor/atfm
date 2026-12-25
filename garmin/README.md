@@ -1,13 +1,12 @@
-# Trinkbrunnen – Datenfeld für den Garmin Edge 1050
+# Trinkbrunnen – Datenfeld für Garmin Edge
 
 Connect-IQ-Datenfeld, das offline den nächsten Trinkbrunnen in Deutschland anzeigt und beim Annähern einen Ton gibt.
 Es funktioniert auch ohne Navigation: bei spontanen Fahrten, Umwegen und Umleitungen.
 
 **➜ [Benutzeranleitung](ANLEITUNG.md)**
 
-Status: Testversion, auf zwei Fahrten mit dem Edge 1050 erprobt. Auch die Einstellung des Warnradius und die
-Auswahl „Favorit / Navigation“ sind auf dem Gerät getestet. Danach dazugekommen, im Simulator getestet, aber
-**noch nicht auf einer Fahrt erprobt:** überarbeitete Alarmlogik, Kennzeichnung von Friedhöfen.
+Status: Testversion, auf mehreren Fahrten mit dem Edge 1050 erprobt. Die übrigen Modelle aus `manifest.xml` sind
+**nur im Simulator getestet**. Was auf welchem Modell geht, steht in der [Anleitung](ANLEITUNG.md).
 
 ## Aufbau
 
@@ -24,7 +23,7 @@ Auswahl „Favorit / Navigation“ sind auf dem Gerät getestet. Danach dazugeko
 
 ## Bauen
 
-Voraussetzung: [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) (entwickelt mit 9.3.1) mit dem Geräteprofil Edge 1050 und ein eigener Entwicklerschlüssel.
+Voraussetzung: [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) (entwickelt mit 9.3.1) mit den Geräteprofilen aus `manifest.xml` und ein eigener Entwicklerschlüssel.
 
 ```sh
 cd garmin
