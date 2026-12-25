@@ -1,0 +1,24 @@
+name: Vorschläge prüfen
+
+# Fuer Pull Requests, auch die von Dependabot: nur testen, nichts veroeffentlichen, keine Geheimnisse
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04   # osmium-tool wie in pages.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - run: |
+          python build/teilen.py
+          node --check site/app.js
+          python build/test_fetch.py
+          python build/test_teilen.py
+          python garmin/tools/test_regeln.py

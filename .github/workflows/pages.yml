@@ -14,9 +14,7 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read   # jeder Job bekommt nur, was er braucht
 
 concurrency:
   group: pages
@@ -24,6 +22,11 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: write   # Daten committen, Zwischenstand ablegen
+      pages: read
+    outputs:
+      stand: ${{ steps.stand.outputs.stand }}
     # osmium-tool 1.16. Die Versionen 1.17 bis 1.19.0 (Ubuntu 26.04) ignorieren die Loeschungen
     # der Geofabrik; ab 1.19.1 ist das behoben, dann geht auch wieder ubuntu-latest.
     runs-on: ubuntu-24.04
@@ -49,11 +52,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+      - name: osmium installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - name: Brunnendaten aus OpenStreetMap aktualisieren
         if: github.event_name != 'push'
-        run: |
-          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
-          python build/fetch.py
+        run: python build/fetch.py
         env:
           VOLL: ${{ inputs.voll && '1' || '' }}
       - name: Geänderte Daten committen
@@ -80,6 +83,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
       - name: Daten für die Website aufteilen
         run: python build/teilen.py
+      # Scheitert ein Test, bleibt die bisherige Website online. "atfm zurueck" stellt einen Stand wieder her, der schon
+      # online war: Er darf nicht an Tests haengen bleiben, die zu neueren Dateien gehoeren.
+      - name: Tests
+        if: ${{ !startsWith(github.event.head_commit.message, 'Website zurück auf') }}
+        run: |
+          node --check site/app.js
+          python build/test_fetch.py
+          python build/test_teilen.py
+          python garmin/tools/test_regeln.py
+      - name: Stand vermerken
+        id: stand
+        run: |
+          git rev-parse HEAD > site/stand.txt
+          echo "stand=$(cat site/stand.txt)" >> "$GITHUB_OUTPUT"
       - name: Name und Anschrift ins Impressum einsetzen
         run: python build/legal.py
         env:
@@ -92,6 +109,9 @@ jobs:
           path: site
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -99,6 +119,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+  # Ist wirklich dieser Stand online, und ist er vollstaendig? Sonst wird der Lauf rot
+  kontrolle:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.stand }}
+      - run: python3 build/live.py "$STAND"
+        env:
+          STAND: ${{ needs.build.outputs.stand }}
   # Wird rot (und GitHub schickt eine E-Mail), wenn die Daten trotz Nachholen zu alt sind.
   alter:
     needs: deploy
