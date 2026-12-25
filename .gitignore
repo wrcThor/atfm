@@ -14,3 +14,4 @@ garmin/source/Ride*.mc
 # entsteht vor jeder Veroeffentlichung aus fountains.json
 site/data/index.json
 site/data/land-*.json
+site/stand.txt

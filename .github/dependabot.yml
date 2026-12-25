@@ -1,0 +1,10 @@
+# Meldet neue Versionen der GitHub-Actions als Pull Request, uebernimmt nichts von selbst
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
