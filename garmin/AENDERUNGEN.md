@@ -7,6 +7,8 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 
 ## Unveröffentlicht
 
+## 2026.12.2 – 25.12.2026
+
 ### Neu
 - Ganz Deutschland statt nur Rheinland-Pfalz und Hessen: rund 10.000 Brunnen.
 - Neben dem Edge 1050 jetzt auch für Edge 540, 550, 840, 850, 1040, 1060, Explore 3, Explore 3 Plus und MTB. Diese Modelle sind bisher nur im Simulator getestet. Edge 540, 550 und MTB haben keinen Touchscreen, dort gibt es keine Details, keinen Favoriten und keine Navigation.
