@@ -83,7 +83,7 @@ function links(f) {
 }
 
 // D.regions kommt aus index.json, D.fountains waechst mit jedem geladenen Bundesland
-let D, map, layer, areas = {}, markers = {}, sel = null, showC = true;   // showC: Friedhoefe anzeigen
+let D, map, layer, areas = {}, markers = {}, sel = null, showC = false;   // showC: Friedhoefe anzeigen, ab Werk aus wie im Datenfeld
 let land = "", kreis = "";   // geoeffnetes Bundesland (Schluessel wie "07") und geoeffneter Kreis
 const byId = new Map(), loading = {};
 const stateName = s => D.regions.find(r => r.id.startsWith(s))?.state;
@@ -202,7 +202,7 @@ function panelRegion(id) {
   const all = D.fountains.filter(f => f.k === id), fs = all.filter(visible), hidden = all.length - fs.length;
   $("panel").innerHTML = `<button class="back" data-go="l-${esc(id.slice(0, 2))}">← ${esc(r.state)}</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
     <p class="mut">${fs.length} Wasserstellen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>
-    ${all.length ? `<p class="mut">Hohle Punkte: Angaben fehlen. Braun: im Winter meist abgestellt. Grau mit ⚠: Warnung, zum Beispiel „kein Trinkwasser“.${all.some(f => f.c) ? " Auf Friedhöfen sind viele Hähne nur zum Gießen gedacht." : ""}</p>` : `<p>In OpenStreetMap ist hier noch keine Trinkwasserstelle eingetragen. Kennst du eine? <button class="link" data-new>In MapComplete eintragen</button></p>`}
+    ${all.length ? `<p class="mut">Hohle Punkte: Angaben fehlen. Braun: im Winter meist abgestellt. Grau mit ⚠: Warnung, zum Beispiel „kein Trinkwasser“.${all.some(f => f.c) ? " Auf Friedhöfen sind viele Hähne nur zum Gießen gedacht." + (hidden ? " Einblenden kannst du sie oben rechts auf der Karte." : "") : ""}</p>` : `<p>In OpenStreetMap ist hier noch keine Trinkwasserstelle eingetragen. Kennst du eine? <button class="link" data-new>In MapComplete eintragen</button></p>`}
     <ul class="list">${fs.map(f => { const g = GAPS.length - known(f);
       return `<li><button data-f="${esc(f.id)}">${sign(f)}${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
   $("panel").scrollTop = 0;
@@ -297,7 +297,7 @@ function initMap() {
   const box = L.control({position: "topright"});
   box.onAdd = () => {
     const d = L.DomUtil.create("div", "leaflet-bar mapopt");
-    d.innerHTML = `<label><input type="checkbox" id="cem" checked> Friedhöfe</label>`;
+    d.innerHTML = `<label><input type="checkbox" id="cem"> Friedhöfe</label>`;
     L.DomEvent.disableClickPropagation(d);
     d.querySelector("input").addEventListener("change", e => toggleC(e.target.checked));
     return d;
