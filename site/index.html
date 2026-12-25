@@ -3,12 +3,12 @@
 <title>Alle Trinkbrunnen für morgen</title>
 <meta name="description" content="In OpenStreetMap eingetragene Trinkwasserstellen in ganz Deutschland auf einer Karte. Privates Hobbyprojekt, Wasser und Angaben sind nicht geprüft. Finde heraus, wo Angaben fehlen, und ergänze sie in OpenStreetMap.">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.min.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head><body>
 <header>
   <div class="wrap">
     <a class="brand" href="#">atfm<span>.de</span></a>
-    <nav><a href="#mitmachen">Mitmachen</a><a href="#regionen">Regionen</a></nav>
+    <nav><a href="#datenfeld">Garmin Edge</a><a href="#mitmachen">Mitmachen</a><a href="#regionen">Regionen</a></nav>
   </div>
 </header>
 <section class="hero">
@@ -26,6 +26,26 @@
   <div id="map" aria-label="Karte der Trinkbrunnen"></div>
   <aside id="panel"></aside>
 </main>
+<section id="datenfeld" class="wrap">
+  <div class="glass edge">
+    <div>
+      <h2>Der nächste Brunnen auf deinem Garmin Edge</h2>
+      <p>Das kostenlose Datenfeld „Trinkbrunnen“ zeigt dir während der Fahrt den nächsten eingetragenen Trinkbrunnen. Direkt auf dem Edge, ohne Handy, ohne Internet und ohne geplante Strecke.</p>
+      <ul class="steps">
+        <li><b>Pfeil und Entfernung</b> zum nächsten Brunnen, von deiner aktuellen Position aus.</li>
+        <li><b>Ton und blaues Feld,</b> sobald ein Brunnen im Warnradius liegt (1 bis 5 km, abschaltbar).</li>
+        <li><b>Antippen</b> zeigt, was bekannt ist, zum Beispiel Kosten und Winterbetrieb. Von dort speicherst du den Brunnen als Favorit oder startest die Navigation.</li>
+      </ul>
+      <p><b>Für:</b> Edge 540, 550, 840, 850, 1040, 1050, 1060, MTB, Explore 3 und Explore 3 Plus.<br><small>Edge 540, 550 und MTB haben keinen Touchscreen, dort gibt es nur Name, Pfeil, Entfernung und Ton. Auf echten Geräten getestet ist der Edge 1050, die anderen nur im Simulator.</small></p>
+      <p class="acts"><a class="btn" href="SHOP-ADRESSE">Im Connect IQ-Shop ansehen</a> <a class="btn alt" href="https://github.com/wrcThor/atfm/blob/main/garmin/ANLEITUNG.md">Anleitung lesen</a></p>
+      <p class="disclaimer"><b>Wasserqualität und Angaben sind nicht geprüft.</b> Privates, kostenloses Hobbyprojekt, die Daten stammen aus OpenStreetMap. Maßgeblich ist die Beschilderung vor Ort. Bediene das Feld nur im Stehen.</p>
+    </div>
+    <div class="shots">
+      <figure><img src="img/edge-warnradius.png" width="480" height="800" alt="Edge 1050: blaues Feld mit Name, Pfeil und 980 m bis zum Brunnen"><figcaption>Brunnen im Warnradius</figcaption></figure>
+      <figure><img src="img/edge-details.png" width="480" height="800" alt="Edge 1050: Details zum Brunnen mit den Schaltflächen Favorit und Navigation"><figcaption>Details nach dem Antippen</figcaption></figure>
+    </div>
+  </div>
+</section>
 <section id="mitmachen" class="wrap">
   <div class="glass cols">
     <div>
@@ -45,7 +65,7 @@
     </div>
   </div>
 </section>
-<footer><div class="wrap"><p class="legal"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>Karten- und Brunnendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, verfügbar unter der <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a> · <a href="https://www.openstreetmap.org/fixthemap">Kartenfehler melden</a> · <span id="stamp"></span><br>Hintergrundfoto: <a href="https://commons.wikimedia.org/w/index.php?curid=29803978">„Water drop impact on a water-surface (2)“</a> von Davide Restivo, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.de">CC BY-SA 2.0</a>. Verkleinert und beschnitten; die bearbeitete Fassung steht unter derselben Lizenz.<br>OpenStreetMap ist eine Marke der OpenStreetMap Foundation. atfm.de ist ein unabhängiges Projekt und wird von der Foundation weder betrieben noch unterstützt. Auch MapComplete ist ein eigenständiges Projekt.</div></footer>
+<footer><div class="wrap"><p class="legal"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></p>Karten- und Brunnendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, verfügbar unter der <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a> · <a href="https://www.openstreetmap.org/fixthemap">Kartenfehler melden</a> · <span id="stamp"></span><br>Hintergrundfoto: <a href="https://commons.wikimedia.org/w/index.php?curid=29803978">„Water drop impact on a water-surface (2)“</a> von Davide Restivo, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.de">CC BY-SA 2.0</a>. Verkleinert und beschnitten; die bearbeitete Fassung steht unter derselben Lizenz.<br>OpenStreetMap ist eine Marke der OpenStreetMap Foundation. atfm.de ist ein unabhängiges Projekt und wird von der Foundation weder betrieben noch unterstützt. Auch MapComplete ist ein eigenständiges Projekt.<br>Garmin, Edge und Connect IQ sind Marken von Garmin Ltd. oder ihren Tochtergesellschaften. Das Datenfeld ist ein unabhängiges Projekt und wird von Garmin weder betrieben noch unterstützt.</div></footer>
 <script src="vendor/leaflet/leaflet.min.js"></script>
 <script src="app.js?v=8"></script>
 </body></html>

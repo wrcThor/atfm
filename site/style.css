@@ -69,5 +69,4 @@ footer{color:#fff;background:rgba(8,30,70,.6);padding:20px 0;margin-top:40px;fon
 #datenfeld{margin-top:24px}.edge{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px 40px;align-items:center}
 .shots{display:flex;gap:18px;justify-content:center;padding-top:24px}.shots figure{margin:0;flex:0 1 210px}.shots img{display:block;width:100%;height:auto;border:8px solid #13242e;border-radius:18px;background:#13242e}.shots figcaption{text-align:center;font-size:14px;color:var(--mut);margin-top:6px}
 .edge .btn.alt{border:2px solid var(--mut)}
-.edge.slim{grid-template-columns:minmax(0,300px) minmax(0,1fr)}.strip{display:block;width:100%;height:auto;aspect-ratio:300/174;object-fit:cover;object-position:50% 50%;border:8px solid #13242e;border-radius:14px;margin-top:24px}
-@media(max-width:820px){.edge,.edge.slim{grid-template-columns:minmax(0,1fr)}.edge.slim .strip{max-width:300px}}
+@media(max-width:820px){.edge{grid-template-columns:minmax(0,1fr)}}
