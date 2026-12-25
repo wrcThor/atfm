@@ -47,7 +47,7 @@ Die Website zeigt ganz Deutschland. Das Datenfeld ebenso.
 - **Gesamtdownload:** einmal im Jahr, außerdem automatisch, wenn der Zwischenstand fehlt oder die Geofabrik
   die nötigen Änderungen nicht mehr anbietet (nach etwa vier Monaten). Von Hand: Actions → „Run workflow“ → Gesamtdownload.
 - **Kreisgrenzen und Friedhöfe** ändern sich nur mit dem Gesamtdownload. Brunnen auf Friedhöfen bekommen das Kennzeichen `c`,
-  weil dort viele Hähne nur zum Gießen da sind; auf der Karte lassen sie sich ausblenden.
+  weil dort viele Hähne nur zum Gießen da sind; auf der Karte und im Datenfeld sind sie deshalb erst einmal ausgeblendet und lassen sich einschalten.
 - **Warnung:** Sind die Daten älter als drei Tage, schlägt der Lauf fehl und GitHub verschickt eine E-Mail.
 
 ## Regeln und Lizenzen (geprüft am 21.12.2026)
