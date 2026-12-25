@@ -4,5 +4,5 @@
     <!-- saisonale Brunnen von November bis Maerz anzeigen -->
     <property id="showSeasonal" type="boolean">false</property>
     <!-- Wasserstellen auf Friedhoefen anzeigen -->
-    <property id="showCemetery" type="boolean">true</property>
+    <property id="showCemetery" type="boolean">false</property>
 </properties>

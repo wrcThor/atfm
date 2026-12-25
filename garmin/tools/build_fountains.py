@@ -14,7 +14,7 @@ Filterregeln (abgestimmt am 2026-12-20):
     - Quellen (natural=spring/hot_spring)      -> Flag SPRING
     - im Winter abgestellt (winter_off in build/regeln.py) -> Flag SEASONAL
   Behalten, nur informativ markiert:
-    - eingeschränkter Zugang (access=private/no/customers/permit) -> Flag RESTRICTED
+    - eingeschränkter Zugang (access=private/no/customers/permit) oder Warnhinweis ("Achtung") -> Flag RESTRICTED
     - (bedingt trinkbar, unbehandelt, eigene Gefahr: nur auf der Website, doubtful in build/regeln.py)
     - kostenpflichtig (fee=yes)                            -> Flag FEE
     - auf einem Friedhof (Kennzeichen "c" aus build/fetch.py) -> Flag CEMETERY
@@ -91,6 +91,9 @@ def flags_for(row):
         f |= F_FEE
     if row.get("c"):
         f |= F_CEMETERY
+    # Modelle ohne Touchscreen koennen die Details nicht oeffnen: Das Zeichen "!" zeigt jede Warnung an
+    if any(i.startswith("Achtung") for i in details(row)):
+        f |= F_RESTRICTED
     return f
 
 

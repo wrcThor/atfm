@@ -12,13 +12,14 @@ import Toybox.WatchUi;
 
 // Zeigt den naechsten Trinkbrunnen: Name, Entfernung, Richtungspfeil (Luftlinie).
 // Antippen: Angaben zum Brunnen und die Auswahl "Favorit" / "Navigation"; in kleinen Feldern nur die
-// Auswahl. Tippen auf den Text schliesst die Angaben wieder.
+// Auswahl. Tippen auf den Text schliesst die Angaben wieder. Alle Groessen richten sich nach dem Bildschirm
+// (240 x 320 bis 480 x 800). Modelle ohne Touchscreen zeigen nur Name, Pfeil, Entfernung und die Zeichen * und !.
 class FountainField extends WatchUi.DataField {
     private const DETAIL_MS = 20000;  // Details schliessen sich von selbst
     private const SAVED_MS = 10000;
     private const TAP_GAP_MS = 700;   // Doppeltippen soll nicht versehentlich speichern
     private const NEAR_COLOR = 0x0060D0; // dunkler als COLOR_BLUE, in der Sonne besser lesbar
-    private const TEXT_FONTS = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
+    static const TEXT_FONTS = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL,
         Graphics.FONT_TINY, Graphics.FONT_XTINY];
     private const NUMBER_FONTS = [Graphics.FONT_NUMBER_THAI_HOT, Graphics.FONT_NUMBER_HOT,
         Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD, Graphics.FONT_LARGE,
@@ -30,7 +31,7 @@ class FountainField extends WatchUi.DataField {
 
     private var _guide as FountainGuide = new FountainGuide();
     private var _showSeasonal as Boolean = false;
-    private var _showCemetery as Boolean = true;
+    private var _showCemetery as Boolean = false;
     private var _hasFix as Boolean = false;
     private var _ticks as Number = 0;
 
@@ -43,14 +44,21 @@ class FountainField extends WatchUi.DataField {
     private var _tapLonE5 as Number = 0;
     private var _message as String = "";
     private var _note as Array<String> = [] as Array<String>;
-    private var _w as Number = 480;   // Groesse beim letzten Zeichnen
-    private var _h as Number = 800;
+    private var _sw as Number;        // Bildschirm
+    private var _sh as Number;
+    private var _w as Number;         // Feld beim letzten Zeichnen
+    private var _h as Number;
     private var _choiceTop as Number = 0; // oberer Rand der Schaltflaechen, 0 = ganzes Feld
 
     function initialize() {
         DataField.initialize();
+        var ds = System.getDeviceSettings();
+        _sw = ds.screenWidth;
+        _sh = ds.screenHeight;
+        _w = _sw;
+        _h = _sh;
         log("START version=" + WatchUi.loadResource(Rez.Strings.AppVersion) + " data=" + WatchUi.loadResource(Rez.Strings.DataDate)
-            + " tones=" + System.getDeviceSettings().tonesOn);
+            + " tones=" + ds.tonesOn + " screen=" + _sw + "x" + _sh + " touch=" + ds.isTouchScreen);
         loadSettings();
     }
 
@@ -115,8 +123,7 @@ class FountainField extends WatchUi.DataField {
             return;
         }
         if (currentMode() == MODE_DETAIL) {
-            var ds = System.getDeviceSettings();
-            var button = buttonAt(x, y, _w, _h, _choiceTop, ds.screenWidth, ds.screenHeight, getObscurityFlags());
+            var button = buttonAt(x, y, _w, _h, _choiceTop, _sw, _sh, getObscurityFlags());
             _mode = button == 0 ? MODE_MAIN : MODE_SAVED;
             if (button == 1) {
                 save();
@@ -167,7 +174,7 @@ class FountainField extends WatchUi.DataField {
         var f = _guide.finder;
         _title = f.name();
         _lines = detailLines(splitLines(f.info()));
-        if (_h >= 380) {
+        if (_h * 40 >= _sh * 19) { // Edge 1050: ab 380 Pixel
             _lines.add("Privates Hobbyprojekt, Daten: OpenStreetMap");
         }
         _tapLatE5 = f.latE5;
@@ -273,8 +280,8 @@ class FountainField extends WatchUi.DataField {
 
         if (mode == MODE_DETAIL) {
             // Details nur, wo sie lesbar sind (ab drei Feldern untereinander in voller Breite)
-            if (h >= 240 && w >= 300) {
-                var bh = h >= 380 ? 110 : 80;
+            if (h * 10 >= _sh * 3 && w * 8 >= _sw * 5) {
+                var bh = buttonHeight(h, _sh);
                 _choiceTop = h - bh;
                 drawText(dc, w, h - bh, _title, _lines);
                 drawChoice(dc, h - bh, w, bh);
@@ -291,6 +298,11 @@ class FountainField extends WatchUi.DataField {
         } else {
             drawMain(dc, w, h);
         }
+    }
+
+    // Edge 1050: 110 Pixel ab einem halb hohen Feld, sonst 80
+    static function buttonHeight(h as Number, screenH as Number) as Number {
+        return h * 40 >= screenH * 19 ? screenH * 11 / 80 : screenH / 10;
     }
 
     // Zwei Schaltflaechen nebeneinander, moeglichst gross fuer den Finger
@@ -330,7 +342,7 @@ class FountainField extends WatchUi.DataField {
     private function drawMain(dc as Graphics.Dc, w as Number, h as Number) as Void {
         var top = 0;
         // Name in voller Breite oben; faellt in flachen Feldern weg, damit die Entfernung gross bleibt
-        if (h >= 120 && w >= 200) {
+        if (h * 20 >= _sh * 3 && w * 12 >= _sw * 5) {
             var name = _guide.finder.name();
             var fl = _guide.finder.flags;
             if ((fl & FountainFinder.F_SEASONAL) != 0) { name = name + " *"; }
