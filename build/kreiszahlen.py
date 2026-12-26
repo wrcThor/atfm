@@ -74,20 +74,21 @@ def newest():
 
 
 def merge(found, old, want):
-    """Neue Zahlen fuer alle Kreise der Karte. Bricht ab, wenn sie nicht glaubhaft sind."""
-    new = {k: [round(found[k][0], 2), found[k][1]] for k in want if all(found.get(k, [0, 0]))}
-    # Kreisreform: OpenStreetMap und Amt sind nicht gleich schnell, so lange gelten die alten Zahlen
-    if missing := [k for k in want if k not in new]:
-        print("Ohne neue Zahlen:", ", ".join(missing))
-        if len(missing) > 0.05 * len(want):
-            raise SystemExit("Zu viele Kreise ohne Zahlen, nichts geändert.")
-        new.update({k: old[k] for k in missing if k in old})
-    both = [k for k in new if k in old]
-    jump = [k for k in both if any(abs(a - b) > 0.2 * b for a, b in zip(new[k], old[k]))]
-    total = [sum(d[k][1] for k in both) for d in (new, old)]
-    if len(jump) > 5 or abs(total[0] - total[1]) > 0.03 * total[1]:
-        raise SystemExit(f"Unglaubwürdige Sprünge, nichts geändert: {jump}, Einwohner {total[1]} -> {total[0]}")
-    return dict(sorted(new.items()))
+    """Neue Zahlen und entfallene Kreise. Bricht ab, wenn die Zahlen nicht glaubhaft sind.
+
+    Amtliche Liste und Karte (OpenStreetMap) aendern sich bei einer Kreisreform nicht am selben Tag. Deshalb stehen
+    auch Kreise darin, die der Karte noch fehlen, und entfallene behalten ihre alten Zahlen, solange die Karte sie zeigt.
+    An den Unterschieden erkennt fetch.py, dass es neue Grenzen holen muss."""
+    new = {k: [round(a, 2), p] for k, (a, p) in found.items() if a and p}   # ohne unbewohnte Sondergebiete
+    gone = [k for k in want if k not in new]
+    area, people = ([sum(v[i] for v in d.values()) for d in (new, {k: old[k] for k in want if k in old})] for i in (0, 1))
+    if not all(0.97 < x[0] / x[1] < 1.03 for x in (area, people)):
+        raise SystemExit(f"Unglaubwürdig, nichts geändert: Fläche {area[1]:.0f} -> {area[0]:.0f}, Einwohner {people[1]} -> {people[0]}")
+    jump = [k for k in new if k in old and any(abs(a - b) > 0.2 * b for a, b in zip(new[k], old[k]))]
+    if gone or jump or set(new) - set(want):
+        print(f"Kreise geändert: entfallen {gone}, neu {sorted(set(new) - set(want))}, stark verändert {jump}")
+    new.update({k: old[k] for k in gone if k in old})
+    return dict(sorted(new.items())), gone
 
 
 def main(book=None):
@@ -97,9 +98,9 @@ def main(book=None):
     if not book and day(stand) <= day(old["stand"]) and set(want) <= set(old["kreise"]):
         print("Schon aktuell:", old["stand"])
         return
-    new = merge(found, old["kreise"], want)
-    OUT.write_text(json.dumps({**old, "stand": stand, "kreise": new}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{len(new)} Kreise, Gebietsstand {stand}, {sum(v[1] for v in new.values())} Einwohner")
+    new, gone = merge(found, old["kreise"], want)
+    OUT.write_text(json.dumps({**old, "stand": stand, "entfallen": gone, "kreise": new}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{len(new)} Kreise, Gebietsstand {stand}, {sum(v[1] for k, v in new.items() if k not in gone)} Einwohner")
 
 
 if __name__ == "__main__":

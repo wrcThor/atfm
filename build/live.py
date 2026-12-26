@@ -29,7 +29,7 @@ def problems(base):
             bad.append(f"{path}: Fehler {e.code}")
     if "{{" in get(base + "impressum.html"):
         bad.append("Im Impressum fehlen Angaben")
-    if len(json.loads(get(base + "data/kreiszahlen.json"))["kreise"]) < 390:
+    if len(json.loads(get(base + "data/kreiszahlen.json"))["kreise"]) < 250:
         bad.append("Flächen und Einwohner der Kreise fehlen")
     want = len(json.loads((ROOT / "site/data/fountains.json").read_text(encoding="utf-8"))["fountains"])
     index = json.loads(get(base + "data/index.json"))

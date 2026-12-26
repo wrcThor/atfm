@@ -11,6 +11,7 @@ fehlgeschlagene Tage holt deshalb der naechste Lauf nach.
 Ein Gesamtdownload (rund 4,9 GB) findet nur statt, wenn
   - es keinen Zwischenstand gibt oder VOLL=1 gesetzt ist,
   - der letzte Gesamtdownload aelter als MAX_AGE Tage ist,
+  - sich laut amtlicher Liste die Kreise geaendert haben (Fusion, neue Stadt), hoechstens alle REFORM_AGE Tage,
   - Aenderungen fehlen, weil die Geofabrik sie nicht mehr anbietet (etwa vier Monate),
   - ein neuer Brunnen eine Flaeche ist, deren Eckpunkte im Zwischenstand fehlen.
 
@@ -62,6 +63,7 @@ PLACE_RANK = ("city", "town", "village", "suburb", "quarter", "hamlet")
 PLACES = set(PLACE_RANK)
 PLACES_AGE = 30   # Tage bis zur naechsten Ortsliste; jede Nacht eine neue wuerde das Repository aufblaehen
 MAX_AGE = 365   # Tage bis zum naechsten Gesamtdownload
+REFORM_AGE = 30   # Tage bis zum naechsten Versuch, wenn OpenStreetMap eine Kreisreform noch nicht kennt
 MAX_LAG = 3     # so viele Tage duerfen die Daten zurueckliegen, bevor der Lauf rot wird
 # Wartezeiten zwischen den Versuchen in Sekunden
 WAIT_FULL, WAIT_SMALL = (120, 240, 360), (20, 60, 180)
@@ -242,11 +244,11 @@ def full(name, work, tmp):
             "full": dt.date.today().isoformat(), "filter": FILTER}
     osmium("tags-filter", pbf, *POINTS, "-o", work / f"{name}-punkte.osm.pbf", "--overwrite")
     osmium("tags-filter", pbf, *CEMETERIES, "-o", work / f"{name}-friedhoefe.osm.pbf", "--overwrite")
-    # Fehlt ein Kreis (kaputte Grenze in OSM), bleiben die bisherigen Grenzen
+    # Klafft eine Luecke (kaputte Grenze in OSM), bleiben die bisherigen Grenzen
     old, fresh = work / f"{name}-grenzen.osm.pbf", tmp / f"{name}-grenzen.osm.pbf"
     osmium("tags-filter", pbf, *BORDERS, "-o", fresh, "--overwrite")
     try:
-        lost = districts(old, tmp) - districts(fresh, tmp)
+        lost = uncovered(old, fresh, tmp)
     except subprocess.CalledProcessError:   # noch keine alten Grenzen oder unlesbar
         lost = set()
     if lost:
@@ -316,6 +318,8 @@ def refresh(work, tmp):
                 reason = "Friedhoefe fehlen"   # klappt es nicht, gibt es die Tagesaenderungen trotzdem
             elif info.get("filter") != FILTER:
                 reason = "Auswahl erweitert"
+            elif age >= REFORM_AGE and (keys := reform()):
+                reason = f"Kreise haben sich geaendert: {', '.join(sorted(keys))}"
             try:
                 info = update(name, info, work, tmp)
                 if age >= 30 and incomplete(work / f"{name}-punkte.osm.pbf", tmp):
@@ -382,6 +386,37 @@ def district(ft):
 
 def districts(pbf, tmp):
     return {district(ft) for ft in export(pbf, tmp, AREAS)} - {None}
+
+
+def uncovered(old, fresh, tmp):
+    """Verschwundene Kreise, deren Flaeche jetzt niemandem gehoert: Dort ist die Grenze kaputt.
+    Nach einer Fusion oder mit neuem Schluessel liegt die Flaeche dagegen in einem anderen Kreis."""
+    before = {district(ft): ft["geometry"] for ft in export(old, tmp, AREAS)}
+    grid, now = Grid(), set()
+    for ft in export(fresh, tmp, AREAS):
+        if k := district(ft):
+            grid.add(ft["geometry"], k)
+            now.add(k)
+    holes = set()
+    for k in set(before) - now - {None}:
+        own, (x1, y1, x2, y2) = Grid(), bbox(before[k])
+        own.add(before[k], k)
+        spots = [(x1 + (x2 - x1) * (i + .5) / 20, y1 + (y2 - y1) * (j + .5) / 20) for i in range(20) for j in range(20)]
+        spots = [s for s in spots if own.find(*s)]
+        if not spots or sum(bool(grid.find(*s)) for s in spots) < 0.97 * len(spots):
+            holes.add(k)
+    return holes
+
+
+def reform():
+    """Schluessel, bei denen sich amtliche Liste (kreiszahlen.py) und Karte unterscheiden."""
+    try:
+        z = json.loads(OUT.with_name("kreiszahlen.json").read_text(encoding="utf-8"))
+        have = {r["id"] for r in json.loads(OUT.read_text(encoding="utf-8"))["regions"]}
+    except (OSError, ValueError):
+        return set()
+    gone = set(z.get("entfallen", []))
+    return (set(z["kreise"]) - gone - have) | (gone & have)
 
 
 def kind(p):
@@ -484,7 +519,13 @@ def check(kreise, fountains):
     if not OUT.exists():
         return
     old = json.loads(OUT.read_text(encoding="utf-8"))
-    if len(kreise) < len(old["regions"]) or len(fountains) < 0.9 * len(old["fountains"]):
+    # Ein Kreis darf wegfallen (Fusion), wenn seine Brunnen jetzt in einem anderen liegen
+    have, gone = {f["id"] for f in fountains}, {}
+    for f in old["fountains"]:
+        if f["k"] not in kreise:
+            gone.setdefault(f["k"], []).append(f["id"] in have)
+    holes = [k for k, there in gone.items() if there.count(False) > max(1, 0.1 * len(there))]
+    if holes or len(kreise) < 0.5 * len(old["regions"]) or len(fountains) < 0.9 * len(old["fountains"]):
         raise SystemExit(f"Daten wirken unvollstaendig: {len(fountains)} Brunnen in {len(kreise)} Kreisen, "
                          f"bisher {len(old['fountains'])} in {len(old['regions'])}")
 
@@ -511,8 +552,9 @@ def main():
         except Offline as e:
             raise SystemExit(f"Geofabrik nicht erreichbar: {e}")
         kreise, fountains, places = load(work, tmp)
+        changed = OUT.exists() and {r["id"] for r in json.loads(OUT.read_text(encoding="utf-8"))["regions"]} != set(kreise)
         write(kreise, fountains, places, stamp)
-        write_places(places, stamp)
+        write_places(places, stamp, changed)
         shapes(work, tmp)
         shutil.rmtree(STAND, ignore_errors=True)
         shutil.copytree(work, STAND)
@@ -532,10 +574,10 @@ def shapes(work, tmp):
     print(f"Umrisse von {len(geoms)} Kreisen -> {dest}")
 
 
-def write_places(places, stamp):
+def write_places(places, stamp, now=False):
     """Ortsliste fuer die Suche: je Kreis die Namen, mit | getrennt, dazu Breite, Laenge (Tausendstelgrad) und Groesse."""
     dest = OUT.with_name("orte.json")
-    if dest.exists() and age_days(json.loads(dest.read_text(encoding="utf-8"))["generated"]) < PLACES_AGE:
+    if not now and dest.exists() and age_days(json.loads(dest.read_text(encoding="utf-8"))["generated"]) < PLACES_AGE:
         return
     out = {k: ["|".join(p[2].replace("|", "/") for p in ps),
                [round(p[0] * 1000) for p in ps], [round(p[1] * 1000) for p in ps], "".join(str(p[3]) for p in ps)]

@@ -56,15 +56,20 @@ class Teilen(unittest.TestCase):
 
     def test_only_plausible_numbers(self):
         old = {str(k): [100.0, 100000] for k in range(100)}
-        want = [*old, "neu"]
         new = {k: [100.0, 101000] for k in old}
-        self.assertEqual(new, kreiszahlen.merge(new, old, want))                                  # neuer Kreis fehlt dem Amt noch
-        part = kreiszahlen.merge({k: v for k, v in new.items() if k != "7"}, old, list(old))
-        self.assertEqual(old["7"], part["7"])                                                    # fehlt eine Zahl, bleibt die alte
-        for bad in ({}, {k: [100.0, 50000] for k in old}, {k: [1.0, 101000] for k in old}):
+        self.assertEqual((new, []), kreiszahlen.merge({**new, "leer": [6.2, 0]}, old, list(old)))
+        for bad in ({}, {k: [100.0, 50000] for k in old}, {k: [1.0, 101000] for k in old}, {k: new[k] for k in list(new)[:90]}):
             with self.assertRaises(SystemExit):
-                kreiszahlen.merge(bad, old, want)
+                kreiszahlen.merge(bad, old, list(old))
         self.assertGreater(kreiszahlen.day("31.03.2027"), kreiszahlen.day("30.09.2026"))
+
+    def test_district_reform(self):
+        old = {"a": [100.0, 100000], "b": [50.0, 60000], "c": [80.0, 90000]}
+        # a und b werden d, von c trennt sich die Stadt e
+        found = {"d": [150.0, 160000], "c": [70.0, 40000], "e": [10.0, 50000]}
+        new, gone = kreiszahlen.merge(found, old, list(old))
+        self.assertEqual((["a", "b"], {**found, "a": old["a"], "b": old["b"]}), (gone, new))      # die Karte zeigt noch a und b
+        self.assertEqual((found, []), kreiszahlen.merge(found, new, ["c", "d", "e"]))             # die Karte kennt die Reform
 
     def test_municipalities_add_up(self):
         t = [{"A": "Gebietsstand: 30.09.2026 (3. Quartal)"}, {"A": "40", "C": "06", "D": "4", "E": "15"},
