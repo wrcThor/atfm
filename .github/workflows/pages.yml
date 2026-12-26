@@ -38,12 +38,16 @@ jobs:
         with:
           python-version: "3.12"
       # Der Zwischenstand liegt als Datei am Release "datenstand" und wird jede Nacht ersetzt.
-      # Fehlt er oder ist er beschaedigt, laedt fetch.py die Auszuege einmal komplett.
+      # Fehlt er oder ist er beschaedigt, laedt fetch.py die Auszuege einmal komplett. versuch.txt nennt den Tag des
+      # letzten Gesamtdownloads, damit nach einem gescheiterten nicht jeder Lauf wieder alles laedt.
       - name: Zwischenstand laden
         if: github.event_name != 'push'
         run: |
+          gh release view datenstand > /dev/null 2>&1 || gh release create datenstand --latest=false \
+            --title "Zwischenstand der Brunnendaten" \
+            --notes "Interner Zwischenstand für die nächtliche Aktualisierung, wird automatisch ersetzt. © OpenStreetMap-Mitwirkende (https://www.openstreetmap.org/copyright), Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/. Bezogen über die Geofabrik." || true
           for n in 1 2 3; do
-            gh release download datenstand -p stand.tar.gz --clobber && break
+            gh release download datenstand -p stand.tar.gz -p versuch.txt --clobber && break
             sleep 20
           done
           if [ -f stand.tar.gz ]; then
@@ -59,6 +63,12 @@ jobs:
         run: python build/fetch.py
         env:
           VOLL: ${{ inputs.voll && '1' || '' }}
+      - name: Gesamtdownload vermerken
+        if: always() && github.event_name != 'push'   # auch wenn der Schritt davor gescheitert ist
+        run: if [ -f versuch.txt ]; then gh release upload datenstand versuch.txt --clobber || echo "::warning::Gesamtdownload nicht vermerkt"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - name: Geänderte Daten committen
         if: github.event_name != 'push'
         run: |
@@ -74,9 +84,6 @@ jobs:
         if: github.event_name != 'push'
         run: |
           tar czf stand.tar.gz stand
-          gh release view datenstand > /dev/null 2>&1 || gh release create datenstand --latest=false \
-            --title "Zwischenstand der Brunnendaten" \
-            --notes "Interner Zwischenstand für die nächtliche Aktualisierung, wird automatisch ersetzt. © OpenStreetMap-Mitwirkende (https://www.openstreetmap.org/copyright), Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/. Bezogen über die Geofabrik."
           gh release upload datenstand stand.tar.gz --clobber
         env:
           GH_TOKEN: ${{ github.token }}

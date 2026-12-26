@@ -14,6 +14,7 @@ Ein Gesamtdownload (rund 4,9 GB) findet nur statt, wenn
   - sich laut amtlicher Liste die Kreise geaendert haben (Fusion, neue Stadt), hoechstens alle REFORM_AGE Tage,
   - Aenderungen fehlen, weil die Geofabrik sie nicht mehr anbietet (etwa vier Monate),
   - ein neuer Brunnen eine Flaeche ist, deren Eckpunkte im Zwischenstand fehlen.
+Waren die Daten danach unbrauchbar, folgt der naechste ohne VOLL=1 erst nach RETRY Tagen.
 
 Braucht die Programme "osmium" (Paket osmium-tool) und "curl".
 
@@ -64,6 +65,8 @@ PLACES = set(PLACE_RANK)
 PLACES_AGE = 30   # Tage bis zur naechsten Ortsliste; jede Nacht eine neue wuerde das Repository aufblaehen
 MAX_AGE = 365   # Tage bis zum naechsten Gesamtdownload
 REFORM_AGE = 30   # Tage bis zum naechsten Versuch, wenn OpenStreetMap eine Kreisreform noch nicht kennt
+RETRY = 3       # Tage Pause nach einem Gesamtdownload, dessen Daten unbrauchbar waren
+TRIED = STAND.with_name("versuch.txt")   # Tag des letzten Gesamtdownloads, auch wenn der Lauf danach scheitert
 MAX_LAG = 3     # so viele Tage duerfen die Daten zurueckliegen, bevor der Lauf rot wird
 # Wartezeiten zwischen den Versuchen in Sekunden
 WAIT_FULL, WAIT_SMALL = (120, 240, 360), (20, 60, 180)
@@ -238,6 +241,7 @@ def full(name, work, tmp):
     url = f"{BASE}/germany-latest.osm.pbf" if name == "germany" else f"{folder(name)}/{name}-latest.osm.pbf"
     if not curl(url, pbf, WAIT_FULL, 5400):
         raise Offline(f"{name}: Auszug nicht gefunden")
+    TRIED.write_text(dt.date.today().isoformat(), encoding="utf-8")
     head = "header.option.osmosis_replication_"
     info = {"seq": int(osmium("fileinfo", "-g", head + "sequence_number", pbf)),
             "timestamp": osmium("fileinfo", "-g", head + "timestamp", pbf).strip(),
@@ -297,6 +301,18 @@ def update(name, info, work, tmp):
     return info
 
 
+def failed(state):
+    """Tag eines Gesamtdownloads der letzten RETRY Tage, aus dem kein Zwischenstand wurde, sonst None.
+    Ohne diese Pause wuerde jeder Lauf alles laden, bis zum Beispiel eine kaputte Grenze in OSM repariert ist."""
+    try:
+        day = dt.date.fromisoformat(TRIED.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+    if (dt.date.today() - day).days >= RETRY or any(i.get("full") == day.isoformat() for i in state.values()):
+        return None
+    return day
+
+
 def refresh(work, tmp):
     """Bringt den Zwischenstand in work auf den neuesten Stand."""
     try:
@@ -306,6 +322,7 @@ def refresh(work, tmp):
     force, new, offline = os.environ.get("VOLL") == "1", {}, 0
     if force:
         state = {}   # Aenderungen gar nicht erst anwenden, sie koennen selbst das Problem sein
+    pause = None if force else failed(state)
     for name in EXTRACTS:
         info, reason, usable = state.get(name), "", True
         if not info or not all((work / f"{name}-{x}.osm.pbf").exists() for x in ("punkte", "grenzen")):
@@ -330,7 +347,13 @@ def refresh(work, tmp):
                 warn(f"{name} nicht erreichbar: {e}")
                 offline += 1
                 reason = ""
-        if reason:
+        if reason and pause:
+            text = (f"{name}: Gesamtdownload noetig ({reason}), aber der vom {pause:%d.%m.%Y} brachte keine brauchbaren Daten. "
+                    f"Naechster Versuch ab {pause + dt.timedelta(days=RETRY):%d.%m.%Y}, sofort mit der Eingabe \"voll\"")
+            if not usable:
+                raise SystemExit(text)
+            warn(text)
+        elif reason:
             print(f"{name}: Gesamtdownload noetig ({reason})", flush=True)
             try:
                 info = full(name, work, tmp)

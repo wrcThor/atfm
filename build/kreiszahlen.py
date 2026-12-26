@@ -61,7 +61,7 @@ def check_states(states):
         raise SystemExit("Keine Bundesländer in der Datei gefunden, vermutlich hat sich ihr Aufbau geändert.")
     if new := {k: name for k, name in sorted(states.items()) if fetch.STATES.get(k) != name}:
         raise SystemExit("Neues oder umbenanntes Bundesland, nichts geändert: " + ", ".join(f"{k} {name}" for k, name in new.items())
-                         + ". In build/fetch.py bei STATES eintragen (alte Einträge stehen lassen), siehe BEFEHLE.md, Ablauf N.")
+                         + ". Wie es weitergeht, steht in BEFEHLE.md, Ablauf N.")
 
 
 def day(stand):

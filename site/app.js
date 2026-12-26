@@ -144,7 +144,7 @@ const tip = r => `${esc(r.name)}: ` + (view === "k" ? `${fmt(r.n)} Wasserstellen
 function row(href, name, list, max) {
   const x = view === "k" ? null : rate(list, view);
   return `<a class="reg" href="#${esc(href)}"><span class="nm">${esc(name)}</span>` + (view === "k" ? `<small>${fmt(sum(list, "n"))}</small>${bar(share(list))}`
-    : `<small>${num(x)}</small><span class="bar blue"><i style="width:${max ? Math.round(100 * x / max) : 0}%"></i></span>`) + "</a>";
+    : `<small>${x === null ? NODATA[2] : num(x)}</small><span class="bar blue"><i style="width:${max ? Math.round(100 * x / max) : 0}%"></i></span>`) + "</a>";
 }
 const top1 = lists => view === "k" ? 0 : Math.max(...lists.map(l => rate(l, view)));
 const rowsKreis = l => { const m = top1(l.map(r => [r])); return l.map(r => row("k-" + r.id, r.name, [r], m)).join(""); };
@@ -233,7 +233,7 @@ function panelHome() {
   $("panel").scrollTop = 0;
   if (wantFind) focusSearch();
 }
-const perText = l => rate(l, "e") === null ? "" : `<p class="mut">Eingetragen ohne Friedhöfe: ${num(rate(l, "e"))} je 10.000 Einwohner · ${num(rate(l, "f"))} je 100 km²</p>`;
+const perText = l => rate(l, "e") === null ? `<p class="mut">Je Einwohner und Fläche: ${NODATA[2]}</p>` : `<p class="mut">Eingetragen ohne Friedhöfe: ${num(rate(l, "e"))} je 10.000 Einwohner · ${num(rate(l, "f"))} je 100 km²</p>`;
 function panelLand(s) {
   const l = ofState(s), n = sum(l, "n");
   $("panel").innerHTML = `<button class="back" data-go="start">← Alle Bundesländer</button><h2 style="margin-top:4px">${esc(l[0].state)}</h2>

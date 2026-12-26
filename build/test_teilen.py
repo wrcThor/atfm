@@ -59,7 +59,7 @@ class Teilen(unittest.TestCase):
     def test_numbers_per_district(self):
         z = json.loads((SITE / "data/kreiszahlen.json").read_text(encoding="utf-8"))
         have = [r for r in self.index["regions"] if r["id"] in z["kreise"]]
-        # Nach einer Kreisreform duerfen einzelne fehlen, sie bleiben dann grau
+        # Nach einer Kreisreform duerfen einzelne fehlen, sie heissen dann "keine amtlichen Zahlen"
         self.assertGreater(len(have), 0.8 * len(self.index["regions"]))
         self.assertTrue(all(10 < a < 20000 and 20000 < p < 10000000 for a, p in z["kreise"].values()))
         self.assertRegex(z["stand"], r"^\d\d\.\d\d\.20\d\d$")
@@ -91,16 +91,17 @@ class Teilen(unittest.TestCase):
 
     def test_grey_means_what_the_legend_says(self):
         js = (SITE / "app.js").read_text(encoding="utf-8")
-        part = js[js.index("const sum = "):js.index("const bar = ")] + js[js.index("const NONE = "):js.index("// Rechts die Anzahl")]
-        code = """const GAPS=[1,2,3],esc=s=>s,fmt=String;let D={numbers:{a:[100,10000],b:[100,10000],c:[100,10000]},regions:[]};""" + part + """
+        part = js[js.index("const sum = "):js.index("const bar = ")] + js[js.index("const NONE = "):js.index("const top1 = ")] + js[js.index("const perText = "):js.index("function panelLand")]
+        code = """const GAPS=[1,2,3],esc=s=>s,fmt=String,bar=()=>"";let D={numbers:{a:[100,10000],b:[100,10000],c:[100,10000]},regions:[]};""" + part + """
           const r=(id,n,c)=>({id,name:id,n,c,k:0}), out=v=>{view=v;return [r("a",0,0),r("b",5,5),r("c",9,4),r("neu",9,0)].map(areaColor)};
-          console.log(JSON.stringify([out("k"),out("e"),out("f"),NONE[0],NODATA[0],tip(r("neu",9,0))]))"""
-        k, e, f, none, nodata, tip = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout)
+          console.log(JSON.stringify([out("k"),out("e"),out("f"),NONE[0],NODATA[0],tip(r("neu",9,0)),row("x","Land",[r("a",5,0),r("neu",9,0)],1)+perText([r("neu",9,0)]),row("x","Land",[r("a",5,0)],1)+perText([r("a",5,0)])]))"""
+        k, e, f, none, nodata, tip, gap, whole = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout)
         self.assertEqual([c == none for c in k], [True, False, False, False])
         for colors in (e, f):
             self.assertEqual([c == none for c in colors], [True, True, False, False])
             self.assertEqual([c == nodata for c in colors], [False, False, False, True])
         self.assertIn("keine amtlichen Zahlen", tip)
+        self.assertEqual((gap.count("keine amtlichen Zahlen"), whole.count("keine amtlichen Zahlen")), (2, 0))   # Land in Liste und Ansicht
 
     def test_merged_states_stop_the_update(self):
         now = dict(kreiszahlen.fetch.STATES)

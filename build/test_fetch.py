@@ -116,6 +116,10 @@ class Fetch(unittest.TestCase):
         for i in s.values():
             i["full"] = date
         (self.stand / "stand.json").write_text(json.dumps(s))
+        self.tried(date)
+
+    def tried(self, date):
+        (self.dir / "versuch.txt").write_text(date)
 
     @staticmethod
     def xml(action, i, v=1, ts=OLD, kind="node", body=""):
@@ -283,10 +287,29 @@ class Fetch(unittest.TestCase):
         d = json.loads(self.out.read_text())
         self.out.write_text(json.dumps({**d, "fountains": [f for f in d["fountains"] if f["k"] != "06999"]}))
         shutil.rmtree(self.stand)
+        self.tried("2020-01-01")
         self.extract("hessen", 101, ago(1), broken=True)
         self.assertIn("Luecke bei 06999", self.run_fetch(ok=False))
+        self.assertEqual(self.downloads(), 2)
+        # Der naechste Lauf laedt nicht gleich wieder alles, erst nach der Pause oder auf Wunsch
         self.extract("hessen", 101, ago(1))
+        self.assertIn("brachte keine brauchbaren Daten", self.run_fetch(ok=False))
+        self.assertEqual(self.downloads(), 0)
+        self.tried((dt.date.today() - dt.timedelta(days=3)).isoformat())
         self.run_fetch()
+        self.assertEqual(self.downloads(), 2)
+
+    def test_daily_changes_continue_after_a_failed_full_download(self):
+        self.full_date("2020-01-01")
+        self.extract("hessen", 101, ago(1), lines=[x for x in world("hessen") if not x.startswith("n20")
+                                                   or int(x.split()[0][1:]) not in range(2010, 2030)])
+        self.day("hessen", 101, self.xml("create", 2900))
+        self.assertIn("unvollstaendig", self.run_fetch(ok=False))
+        self.assertEqual(self.downloads(), 2)
+        self.assertIn("brachte keine brauchbaren Daten", self.run_fetch())
+        self.assertEqual((self.downloads(), len(self.ids())), (0, 46))
+        self.run_fetch(VOLL="1", ok=False)
+        self.assertEqual(self.downloads(), 2)
 
     def test_sequence_restart(self):
         s = json.loads((self.stand / "stand.json").read_text())

@@ -1,6 +1,7 @@
 __pycache__/
 stand/
 stand.tar.gz
+versuch.txt
 # Garmin: Build-Ergebnisse, Schluessel, Protokolle und aufgezeichnete Fahrten nie veroeffentlichen
 garmin/fountains_*.csv
 garmin/bin/
