@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import kreise
+import kreiszahlen
 import regeln
 import teilen
 
@@ -43,6 +44,20 @@ class Teilen(unittest.TestCase):
     def test_every_district_has_a_shape(self):
         shapes = json.loads((SITE / "data/kreise.json").read_text(encoding="utf-8"))["shapes"]
         self.assertEqual([r["name"] for r in self.index["regions"] if not shapes.get(r["id"])], [])
+
+
+    def test_numbers_per_district(self):
+        z = json.loads((SITE / "data/kreiszahlen.json").read_text(encoding="utf-8"))
+        have = [r for r in self.index["regions"] if r["id"] in z["kreise"]]
+        # Nach einer Kreisreform duerfen einzelne fehlen, sie bleiben dann grau
+        self.assertGreater(len(have), 0.95 * len(self.index["regions"]))
+        self.assertTrue(all(10 < a < 6000 and 20000 < p < 4500000 for a, p in z["kreise"].values()))
+        self.assertIn(z["stand"], (SITE / "index.html").read_text(encoding="utf-8"))
+
+    def test_municipalities_add_up(self):
+        t = [{"A": "Gebietsstand: 30.09.2026 (3. Quartal)"}, {"A": "40", "C": "06", "D": "4", "E": "15"},
+             {"A": "60", "C": "06", "D": "4", "E": "15", "I": "1.5", "J": "10"}, {"A": "60", "C": "06", "D": "4", "E": "15", "I": "2", "J": "5"}]
+        self.assertEqual(("30.09.2026", {"06415": [3.5, 15]}), kreiszahlen.districts(t))
 
 
 class Shapes(unittest.TestCase):
