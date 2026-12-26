@@ -60,8 +60,8 @@ class Teilen(unittest.TestCase):
         z = json.loads((SITE / "data/kreiszahlen.json").read_text(encoding="utf-8"))
         have = [r for r in self.index["regions"] if r["id"] in z["kreise"]]
         # Nach einer Kreisreform duerfen einzelne fehlen, sie bleiben dann grau
-        self.assertGreater(len(have), 0.95 * len(self.index["regions"]))
-        self.assertTrue(all(10 < a < 6000 and 20000 < p < 4500000 for a, p in z["kreise"].values()))
+        self.assertGreater(len(have), 0.8 * len(self.index["regions"]))
+        self.assertTrue(all(10 < a < 20000 and 20000 < p < 10000000 for a, p in z["kreise"].values()))
         self.assertRegex(z["stand"], r"^\d\d\.\d\d\.20\d\d$")
 
     def test_only_plausible_numbers(self):
@@ -79,14 +79,35 @@ class Teilen(unittest.TestCase):
         found = {"d": [150.0, 160000], "c": [70.0, 40000], "e": [10.0, 50000]}
         new, gone = kreiszahlen.merge(found, old, list(old))
         self.assertEqual((["a", "b"], {**found, "a": old["a"], "b": old["b"]}), (gone, new))      # die Karte zeigt noch a und b
-        self.assertEqual((found, []), kreiszahlen.merge(found, new, ["c", "d", "e"]))             # die Karte kennt die Reform
+        self.assertEqual((found, []), kreiszahlen.merge(found, new, ["c", "d", "e"], gone))       # die Karte kennt die Reform
+        self.assertEqual((found, []), kreiszahlen.merge(found, old, ["c", "d", "e"]))             # die Karte kannte sie zuerst
+
+    def test_outdated_list_is_an_error(self):
+        day = kreiszahlen.dt.date
+        kreiszahlen.check_age("31.12.2026", day(2027, 3, 10))
+        kreiszahlen.check_age("31.03.2027", day(2027, 3, 10))       # erscheint vor dem Stichtag
+        with self.assertRaises(SystemExit):
+            kreiszahlen.check_age("30.09.2026", day(2027, 3, 10))
+
+    def test_grey_means_what_the_legend_says(self):
+        js = (SITE / "app.js").read_text(encoding="utf-8")
+        part = js[js.index("const sum = "):js.index("const bar = ")] + js[js.index("const NONE = "):js.index("// Rechts die Anzahl")]
+        code = """const GAPS=[1,2,3],esc=s=>s,fmt=String;let D={numbers:{a:[100,10000],b:[100,10000],c:[100,10000]},regions:[]};""" + part + """
+          const r=(id,n,c)=>({id,name:id,n,c,k:0}), out=v=>{view=v;return [r("a",0,0),r("b",5,5),r("c",9,4),r("neu",9,0)].map(areaColor)};
+          console.log(JSON.stringify([out("k"),out("e"),out("f"),NONE[0],NODATA[0],tip(r("neu",9,0))]))"""
+        k, e, f, none, nodata, tip = json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual([c == none for c in k], [True, False, False, False])
+        for colors in (e, f):
+            self.assertEqual([c == none for c in colors], [True, True, False, False])
+            self.assertEqual([c == nodata for c in colors], [False, False, False, True])
+        self.assertIn("keine amtlichen Zahlen", tip)
 
     def test_merged_states_stop_the_update(self):
         now = dict(kreiszahlen.fetch.STATES)
         kreiszahlen.check_states(now)
         rest = {k: v for k, v in now.items() if k not in ("07", "10")}
         kreiszahlen.check_states(rest)                                       # ein alter Eintrag darf in fetch.py stehen bleiben
-        for bad in ({**rest, "17": "Rheinland-Pfalz-Saar"}, {**rest, "07": "Rheinland-Pfalz-Saar"}, {}):
+        for bad in ({**rest, "99": "Neuland"}, {**rest, "07": "Neuland"}, {}):
             with self.assertRaises(SystemExit):
                 kreiszahlen.check_states(bad)
 

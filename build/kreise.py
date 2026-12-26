@@ -78,6 +78,19 @@ def simplify(geoms):
     return out
 
 
+def geometry(rings):
+    """Umkehrung von simplify fuer einen Kreis: flache Ringe wieder als Polygon (alle Ringe zaehlen gerade/ungerade)."""
+    out = []
+    for flat in rings:
+        y = x = 0
+        ring = []
+        for i in range(0, len(flat), 2):
+            y, x = y + flat[i], x + flat[i + 1]
+            ring.append((x / 1000, y / 1000))
+        out.append(ring + ring[:1])
+    return {"type": "Polygon", "coordinates": out}
+
+
 def write(path, source, geoms):
     path.write_text(json.dumps({"attribution": "© OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright",
                                 "license": "ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/", "source": source,

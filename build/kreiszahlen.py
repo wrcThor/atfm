@@ -4,6 +4,7 @@ Laeuft einmal im Quartal auf GitHub (.github/workflows/kreiszahlen.yml) und holt
 Von Hand mit einer geladenen Datei: python3 build/kreiszahlen.py AuszugGV.xlsx
 Quelle: "Alle politisch selbstaendigen Gemeinden" (Quartalsausgabe), www.destatis.de, Gemeindeverzeichnis.
 Vervielfaeltigung und Verbreitung mit Quellenangabe gestattet."""
+import datetime as dt
 import json
 import re
 import sys
@@ -20,6 +21,7 @@ OUT = SITE / "data/kreiszahlen.json"
 # Je Quartal eine feste Adresse, darin liegt immer die neueste Ausgabe dieses Quartals
 URL = ("https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/Archiv/GVAuszugQ/"
        "AuszugGV{}QAktuell.xlsx?__blob=publicationFile")
+MAX_AGE = 150   # Tage: So alt darf der neueste Gebietsstand sein, sonst fehlt eine Ausgabe
 PAUSE = 30   # Sekunden zwischen zwei Abrufen, so steht es in der robots.txt von destatis.de
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
@@ -77,15 +79,24 @@ def newest():
                 print(f"Quartal {q}: nicht vorhanden")
                 continue
             got = districts(rows(book))
-            print(f"Quartal {q}: Gebietsstand {got[0] or 'unbekannt'}, {len(got[1])} Kreise", flush=True)
-            if got[0] and day(got[0]) > day(best[0]):
+            if not got[0] or not got[1]:
+                raise SystemExit(f"Die Ausgabe für Quartal {q} ist nicht lesbar, vermutlich hat sich ihr Aufbau geändert. Nichts geändert.")
+            print(f"Quartal {q}: Gebietsstand {got[0]}, {len(got[1])} Kreise", flush=True)
+            if day(got[0]) > day(best[0]):
                 best = got
     if not best[1]:
         raise SystemExit("Keine lesbare Ausgabe gefunden, vermutlich haben sich Adresse oder Aufbau der Datei geändert.")
+    check_age(best[0])
     return best
 
 
-def merge(found, old, want):
+def check_age(stand, today=None):
+    """Ohne das gaelte eine alte Ausgabe unbemerkt als aktuell, wenn Destatis nur fuer neue die Adresse aendert."""
+    if ((today or dt.date.today()) - dt.date(*map(int, day(stand)))).days > MAX_AGE:
+        raise SystemExit(f"Die neueste gefundene Ausgabe ist veraltet (Gebietsstand {stand}), vermutlich hat sich die Adresse geändert. Nichts geändert.")
+
+
+def merge(found, old, want, was_gone=()):
     """Neue Zahlen und entfallene Kreise. Bricht ab, wenn die Zahlen nicht glaubhaft sind.
 
     Amtliche Liste und Karte (OpenStreetMap) aendern sich bei einer Kreisreform nicht am selben Tag. Deshalb stehen
@@ -93,7 +104,9 @@ def merge(found, old, want):
     An den Unterschieden erkennt fetch.py, dass es neue Grenzen holen muss."""
     new = {k: [round(a, 2), p] for k, (a, p) in found.items() if a and p}   # ohne unbewohnte Sondergebiete
     gone = [k for k in want if k not in new]
-    area, people = ([sum(v[i] for v in d.values()) for d in (new, {k: old[k] for k in want if k in old})] for i in (0, 1))
+    # Verglichen wird Liste mit Liste, nicht mit der Karte: Sie kann eine Reform schon vor dem Amt kennen
+    before = {k: v for k, v in old.items() if k not in was_gone}
+    area, people = ([sum(v[i] for v in d.values()) for d in (new, before)] for i in (0, 1))
     if not all(0.97 < x[0] / x[1] < 1.03 for x in (area, people)):
         raise SystemExit(f"Unglaubwürdig, nichts geändert: Fläche {area[1]:.0f} -> {area[0]:.0f}, Einwohner {people[1]} -> {people[0]}")
     jump = [k for k in new if k in old and any(abs(a - b) > 0.2 * b for a, b in zip(new[k], old[k]))]
@@ -105,13 +118,13 @@ def merge(found, old, want):
 
 def main(book=None):
     old = json.loads(OUT.read_text(encoding="utf-8"))
-    want = [r["id"] for r in json.loads((SITE / "data/index.json").read_text(encoding="utf-8"))["regions"]]
+    want = [r["id"] for r in json.loads((SITE / "data/fountains.json").read_text(encoding="utf-8"))["regions"]]
     stand, found, states = districts(rows(book)) if book else newest()
     check_states(states)
     if not book and day(stand) <= day(old["stand"]) and set(want) <= set(old["kreise"]):
         print("Schon aktuell:", old["stand"])
         return
-    new, gone = merge(found, old["kreise"], want)
+    new, gone = merge(found, old["kreise"], want, old.get("entfallen", []))
     OUT.write_text(json.dumps({**old, "stand": stand, "entfallen": gone, "kreise": new}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(new)} Kreise, Gebietsstand {stand}, {sum(v[1] for k, v in new.items() if k not in gone)} Einwohner")
 

@@ -7,6 +7,7 @@ import datetime as dt
 import gzip
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -276,6 +277,16 @@ class Fetch(unittest.TestCase):
         month_later()
         self.run_fetch(**one)
         self.assertEqual(self.downloads(), 0)          # Liste und Karte passen wieder zusammen
+
+    def test_empty_district_with_a_broken_border(self):
+        # Ohne Zwischenstand gibt es keine alten Grenzen, und ohne Brunnen faellt der Kreis nicht auf: Der Umriss verraet ihn
+        d = json.loads(self.out.read_text())
+        self.out.write_text(json.dumps({**d, "fountains": [f for f in d["fountains"] if f["k"] != "06999"]}))
+        shutil.rmtree(self.stand)
+        self.extract("hessen", 101, ago(1), broken=True)
+        self.assertIn("Luecke bei 06999", self.run_fetch(ok=False))
+        self.extract("hessen", 101, ago(1))
+        self.run_fetch()
 
     def test_sequence_restart(self):
         s = json.loads((self.stand / "stand.json").read_text())

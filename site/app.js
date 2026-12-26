@@ -117,15 +117,15 @@ const share = list => { const n = sum(list, "n"); return n ? Math.round(100 * su
 const bar = p => `<span class="bar" title="${p} % der Angaben vorhanden"><i style="width:${p}%"></i></span>`;
 // ---------- Ansichten der Uebersichtskarte ----------
 // Farbe je Stufe, Obergrenze (nicht mehr enthalten), Text; die letzte Zeile gilt fuer Kreise ohne Wasserstellen
-const NONE = ["#9aa7ad", 0, "keine Wasserstellen"];
+const NONE = ["#9aa7ad", 0, "keine Wasserstellen"], NONE_C = ["#9aa7ad", 0, "keine (ohne Friedhöfe)"], NODATA = ["#efe6c8", 0, "keine amtlichen Zahlen"];
 const BLUE = ["#c3daf2", "#7fb0e0", "#2c73b8", "#0b3566"];
 const VIEWS = {
   k: {name: "Vollständigkeit", title: "Angaben vorhanden", steps: [["#f7c9e1", 8, "unter 8 %"], ["#ee8fc0", 16, "8 bis 15 %"], ["#d6127e", 28, "16 bis 27 %"], ["#7d0a4a", 101, "ab 28 %"], NONE],
     text: "Farbe und Balken zeigen, wie vollständig die Angaben zu Flaschen, Winterbetrieb und Kosten sind."},
   e: {name: "je Einwohner", title: "Je 10.000 Einwohner", unit: "je 10.000 Einwohner", col: 1, per: 10000,
-    steps: [[BLUE[0], 0.5, "unter 0,5"], [BLUE[1], 1, "0,5 bis unter 1"], [BLUE[2], 2, "1 bis unter 2"], [BLUE[3], Infinity, "ab 2"], NONE]},
+    steps: [[BLUE[0], 0.5, "unter 0,5"], [BLUE[1], 1, "0,5 bis unter 1"], [BLUE[2], 2, "1 bis unter 2"], [BLUE[3], Infinity, "ab 2"], NONE_C]},
   f: {name: "je Fläche", title: "Je 100 km²", unit: "je 100 km²", col: 0, per: 100,
-    steps: [[BLUE[0], 1, "unter 1"], [BLUE[1], 3, "1 bis unter 3"], [BLUE[2], 10, "3 bis unter 10"], [BLUE[3], Infinity, "ab 10"], NONE]},
+    steps: [[BLUE[0], 1, "unter 1"], [BLUE[1], 3, "1 bis unter 3"], [BLUE[2], 10, "3 bis unter 10"], [BLUE[3], Infinity, "ab 10"], NONE_C]},
 };
 let view = "k";
 // Wasserstellen je Einwohner oder Flaeche, ohne Friedhoefe; null, wenn amtliche Zahlen fehlen (Kreisreform)
@@ -135,10 +135,11 @@ function rate(list, v) {
 }
 const num = x => x === null ? "–" : x.toLocaleString("de-DE", {minimumFractionDigits: x < 10 ? 2 : 1, maximumFractionDigits: x < 10 ? 2 : 1});
 function areaColor(r) {
-  const s = VIEWS[view].steps, x = view === "k" ? (r.n ? share([r]) : null) : rate([r], view) || null;
-  return x === null ? NONE[0] : s.find(t => x < t[1])[0];
+  const x = view === "k" ? share([r]) : rate([r], view);
+  if (x === null) return NODATA[0];   // neuer Kreis nach einer Reform
+  return (view === "k" ? r.n : r.n - r.c) ? VIEWS[view].steps.find(t => x < t[1])[0] : NONE[0];
 }
-const tip = r => `${esc(r.name)}: ` + (view === "k" ? `${fmt(r.n)} Wasserstellen, ${share([r])} % der Angaben` : `${num(rate([r], view))} Wasserstellen ${VIEWS[view].unit}`);
+const tip = r => `${esc(r.name)}: ` + (view === "k" ? `${fmt(r.n)} Wasserstellen, ${share([r])} % der Angaben` : rate([r], view) === null ? NODATA[2] : `${num(rate([r], view))} Wasserstellen ${VIEWS[view].unit}`);
 // Rechts die Anzahl oder der Wert der Ansicht; dort ist der laengste Balken der hoechste Wert der Liste
 function row(href, name, list, max) {
   const x = view === "k" ? null : rate(list, view);
@@ -378,7 +379,7 @@ function initMap() {
   }
   map.on("moveend", update);
 }
-const keyHtml = () => `<b>${VIEWS[view].title}</b>` + VIEWS[view].steps.map(([c, , t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
+const keyHtml = () => `<b>${VIEWS[view].title}</b>` + [...VIEWS[view].steps, ...(view !== "k" && D.regions.some(r => !D.numbers[r.id]) ? [NODATA] : [])].map(([c, , t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
 const GERMANY = [[47.27, 5.87], [55.06, 15.04]];
 // Tausendstelgrad, erster Punkt absolut, danach Unterschiede (build/kreise.py)
 function outline(flat) {

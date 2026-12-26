@@ -388,6 +388,15 @@ def districts(pbf, tmp):
     return {district(ft) for ft in export(pbf, tmp, AREAS)} - {None}
 
 
+def covered(geom, grid):
+    """Anteil einer Flaeche, der in den Flaechen von grid liegt, an bis zu 400 Punkten geprueft."""
+    own, (x1, y1, x2, y2) = Grid(), bbox(geom)
+    own.add(geom, True)
+    spots = [(x1 + (x2 - x1) * (i + .5) / 20, y1 + (y2 - y1) * (j + .5) / 20) for i in range(20) for j in range(20)]
+    spots = [s for s in spots if own.find(*s)]
+    return sum(bool(grid.find(*s)) for s in spots) / len(spots) if spots else 0
+
+
 def uncovered(old, fresh, tmp):
     """Verschwundene Kreise, deren Flaeche jetzt niemandem gehoert: Dort ist die Grenze kaputt.
     Nach einer Fusion oder mit neuem Schluessel liegt die Flaeche dagegen in einem anderen Kreis."""
@@ -399,11 +408,7 @@ def uncovered(old, fresh, tmp):
             now.add(k)
     holes = set()
     for k in set(before) - now - {None}:
-        own, (x1, y1, x2, y2) = Grid(), bbox(before[k])
-        own.add(before[k], k)
-        spots = [(x1 + (x2 - x1) * (i + .5) / 20, y1 + (y2 - y1) * (j + .5) / 20) for i in range(20) for j in range(20)]
-        spots = [s for s in spots if own.find(*s)]
-        if not spots or sum(bool(grid.find(*s)) for s in spots) < 0.97 * len(spots):
+        if covered(before[k], grid) < 0.97:
             holes.add(k)
     return holes
 
@@ -514,7 +519,7 @@ def load(work, tmp):
     return kreise, fountains, Places(places.values(), shapes)
 
 
-def check(kreise, fountains):
+def check(kreise, fountains, grid):
     """Bricht ab, statt auffaellig unvollstaendige Daten zu veroeffentlichen."""
     if not OUT.exists():
         return
@@ -525,9 +530,15 @@ def check(kreise, fountains):
         if f["k"] not in kreise:
             gone.setdefault(f["k"], []).append(f["id"] in have)
     holes = [k for k, there in gone.items() if there.count(False) > max(1, 0.1 * len(there))]
+    # Kreise mit keinem oder einem Brunnen faellt das nicht auf, dort zaehlt der bisherige (vereinfachte) Umriss
+    try:
+        shapes = json.loads(OUT.with_name("kreise.json").read_text(encoding="utf-8"))["shapes"]
+    except (OSError, ValueError):
+        shapes = {}
+    holes += [k for k, rings in shapes.items() if k not in kreise and k not in holes and covered(borders.geometry(rings), grid) < 0.9]
     if holes or len(kreise) < 0.5 * len(old["regions"]) or len(fountains) < 0.9 * len(old["fountains"]):
         raise SystemExit(f"Daten wirken unvollstaendig: {len(fountains)} Brunnen in {len(kreise)} Kreisen, "
-                         f"bisher {len(old['fountains'])} in {len(old['regions'])}")
+                         f"bisher {len(old['fountains'])} in {len(old['regions'])}" + (f", Luecke bei {', '.join(sorted(holes))}" if holes else ""))
 
 
 def lag():
@@ -590,7 +601,7 @@ def write_places(places, stamp, now=False):
 
 
 def write(kreise, fountains, places, stamp):
-    check(kreise, fountains)
+    check(kreise, fountains, places.shapes)
     for f in fountains:
         km, best = places.nearest(f["lat"], f["lon"], f["k"])
         # Kreisfreie Stadt: weit draussen lieber der Stadtname, z. B. Flughafen Frankfurt
