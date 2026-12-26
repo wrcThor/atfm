@@ -1,6 +1,7 @@
 __pycache__/
 stand/
 stand.tar.gz
+versuch.txt
 # Garmin: Build-Ergebnisse, Schluessel, Protokolle und aufgezeichnete Fahrten nie veroeffentlichen
 garmin/fountains_*.csv
 garmin/bin/
@@ -14,3 +15,4 @@ garmin/source/Ride*.mc
 # entsteht vor jeder Veroeffentlichung aus fountains.json
 site/data/index.json
 site/data/land-*.json
+site/stand.txt

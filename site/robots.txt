@@ -1,0 +1,5 @@
+# Impressum und Datenschutz tragen "noindex", gesperrt ist hier nichts: Sonst saehen Suchmaschinen den Hinweis nicht
+User-agent: *
+Allow: /
+
+Sitemap: https://atfm.de/sitemap.xml
