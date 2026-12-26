@@ -38,16 +38,28 @@ def rows(book):
 
 
 def districts(table):
-    """Gemeinden (Satzart 60) zu Kreisen zusammenzaehlen: {Schluessel: [km2, Einwohner]}"""
-    stand, out = "", {}
+    """Gemeinden (Satzart 60) zu Kreisen zusammenzaehlen: Gebietsstand, {Kreis: [km2, Einwohner]}, {Land: Name}"""
+    stand, out, states = "", {}, {}
     for r in table:
         if m := re.match(r"Gebietsstand: ([\d.]+)", r.get("A", "")):
             stand = m[1]
+        if r.get("A") == "10":
+            states[r["C"]] = r.get("H", "").strip()
         if r.get("A") == "60":
             k = out.setdefault(r["C"] + r["D"] + r["E"], [0, 0])
             k[0] += float(r.get("I") or 0)
             k[1] += int(float(r.get("J") or 0))
-    return stand, out
+    return stand, out, states
+
+
+def check_states(states):
+    """Fusion von Bundeslaendern: Namen und Schluessel stehen fest in fetch.py. Lieber anhalten und eine Mail ausloesen,
+    als eine halb passende Karte zu zeigen oder alle REFORM_AGE Tage vergeblich neue Grenzen zu laden."""
+    if not states:
+        raise SystemExit("Keine Bundesländer in der Datei gefunden, vermutlich hat sich ihr Aufbau geändert.")
+    if new := {k: name for k, name in sorted(states.items()) if fetch.STATES.get(k) != name}:
+        raise SystemExit("Neues oder umbenanntes Bundesland, nichts geändert: " + ", ".join(f"{k} {name}" for k, name in new.items())
+                         + ". In build/fetch.py bei STATES eintragen (alte Einträge stehen lassen), siehe BEFEHLE.md, Ablauf N.")
 
 
 def day(stand):
@@ -55,7 +67,7 @@ def day(stand):
 
 
 def newest():
-    best = ("", {})
+    best = ("", {}, {})
     with tempfile.TemporaryDirectory() as tmp:
         for q in range(1, 5):
             if q > 1:
@@ -94,7 +106,8 @@ def merge(found, old, want):
 def main(book=None):
     old = json.loads(OUT.read_text(encoding="utf-8"))
     want = [r["id"] for r in json.loads((SITE / "data/index.json").read_text(encoding="utf-8"))["regions"]]
-    stand, found = districts(rows(book)) if book else newest()
+    stand, found, states = districts(rows(book)) if book else newest()
+    check_states(states)
     if not book and day(stand) <= day(old["stand"]) and set(want) <= set(old["kreise"]):
         print("Schon aktuell:", old["stand"])
         return

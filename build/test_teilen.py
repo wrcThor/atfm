@@ -71,10 +71,19 @@ class Teilen(unittest.TestCase):
         self.assertEqual((["a", "b"], {**found, "a": old["a"], "b": old["b"]}), (gone, new))      # die Karte zeigt noch a und b
         self.assertEqual((found, []), kreiszahlen.merge(found, new, ["c", "d", "e"]))             # die Karte kennt die Reform
 
+    def test_merged_states_stop_the_update(self):
+        now = dict(kreiszahlen.fetch.STATES)
+        kreiszahlen.check_states(now)
+        rest = {k: v for k, v in now.items() if k not in ("07", "10")}
+        kreiszahlen.check_states(rest)                                       # ein alter Eintrag darf in fetch.py stehen bleiben
+        for bad in ({**rest, "17": "Rheinland-Pfalz-Saar"}, {**rest, "07": "Rheinland-Pfalz-Saar"}, {}):
+            with self.assertRaises(SystemExit):
+                kreiszahlen.check_states(bad)
+
     def test_municipalities_add_up(self):
-        t = [{"A": "Gebietsstand: 30.09.2026 (3. Quartal)"}, {"A": "40", "C": "06", "D": "4", "E": "15"},
+        t = [{"A": "Gebietsstand: 30.09.2026 (3. Quartal)"}, {"A": "10", "C": "06", "H": "Hessen"}, {"A": "40", "C": "06", "D": "4", "E": "15"},
              {"A": "60", "C": "06", "D": "4", "E": "15", "I": "1.5", "J": "10"}, {"A": "60", "C": "06", "D": "4", "E": "15", "I": "2", "J": "5"}]
-        self.assertEqual(("30.09.2026", {"06415": [3.5, 15]}), kreiszahlen.districts(t))
+        self.assertEqual(("30.09.2026", {"06415": [3.5, 15]}, {"06": "Hessen"}), kreiszahlen.districts(t))
 
 
 class Shapes(unittest.TestCase):
