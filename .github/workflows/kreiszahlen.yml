@@ -29,11 +29,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Neueste Ausgabe holen
-        run: python build/kreiszahlen.py
+        run: |
+          python build/teilen.py   # legt die Kreisliste index.json an
+          python build/kreiszahlen.py
       - name: Prüfen und committen
         run: |
           if git diff --quiet -- site/data/kreiszahlen.json; then exit 0; fi
-          python build/teilen.py
           python build/test_teilen.py
           git config user.name "atfm-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
