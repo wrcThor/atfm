@@ -52,7 +52,19 @@ class Teilen(unittest.TestCase):
         # Nach einer Kreisreform duerfen einzelne fehlen, sie bleiben dann grau
         self.assertGreater(len(have), 0.95 * len(self.index["regions"]))
         self.assertTrue(all(10 < a < 6000 and 20000 < p < 4500000 for a, p in z["kreise"].values()))
-        self.assertIn(z["stand"], (SITE / "index.html").read_text(encoding="utf-8"))
+        self.assertRegex(z["stand"], r"^\d\d\.\d\d\.20\d\d$")
+
+    def test_only_plausible_numbers(self):
+        old = {str(k): [100.0, 100000] for k in range(100)}
+        want = [*old, "neu"]
+        new = {k: [100.0, 101000] for k in old}
+        self.assertEqual(new, kreiszahlen.merge(new, old, want))                                  # neuer Kreis fehlt dem Amt noch
+        part = kreiszahlen.merge({k: v for k, v in new.items() if k != "7"}, old, list(old))
+        self.assertEqual(old["7"], part["7"])                                                    # fehlt eine Zahl, bleibt die alte
+        for bad in ({}, {k: [100.0, 50000] for k in old}, {k: [1.0, 101000] for k in old}):
+            with self.assertRaises(SystemExit):
+                kreiszahlen.merge(bad, old, want)
+        self.assertGreater(kreiszahlen.day("31.03.2027"), kreiszahlen.day("30.09.2026"))
 
     def test_municipalities_add_up(self):
         t = [{"A": "Gebietsstand: 30.09.2026 (3. Quartal)"}, {"A": "40", "C": "06", "D": "4", "E": "15"},

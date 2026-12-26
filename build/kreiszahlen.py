@@ -1,16 +1,26 @@
 """Schreibt Flaeche und Einwohner je Kreis nach site/data/kreiszahlen.json (Kartenansichten "je Einwohner" und "je Flaeche").
 
-Von Hand, etwa einmal im Jahr oder nach einer Kreisreform: python3 build/kreiszahlen.py AuszugGV.xlsx
+Laeuft einmal im Quartal auf GitHub (.github/workflows/kreiszahlen.yml) und holt die neueste Ausgabe selbst.
+Von Hand mit einer geladenen Datei: python3 build/kreiszahlen.py AuszugGV.xlsx
 Quelle: "Alle politisch selbstaendigen Gemeinden" (Quartalsausgabe), www.destatis.de, Gemeindeverzeichnis.
 Vervielfaeltigung und Verbreitung mit Quellenangabe gestattet."""
 import json
 import re
 import sys
+import tempfile
+import time
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
+import fetch
+
 SITE = Path(__file__).resolve().parent.parent / "site"
+OUT = SITE / "data/kreiszahlen.json"
+# Je Quartal eine feste Adresse, darin liegt immer die neueste Ausgabe dieses Quartals
+URL = ("https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/Archiv/GVAuszugQ/"
+       "AuszugGV{}QAktuell.xlsx?__blob=publicationFile")
+PAUSE = 30   # Sekunden zwischen zwei Abrufen, so steht es in der robots.txt von destatis.de
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 
@@ -40,17 +50,56 @@ def districts(table):
     return stand, out
 
 
-def main(book):
-    stand, found = districts(rows(book))
+def day(stand):
+    return stand.split(".")[::-1]
+
+
+def newest():
+    best = ("", {})
+    with tempfile.TemporaryDirectory() as tmp:
+        for q in range(1, 5):
+            if q > 1:
+                time.sleep(PAUSE)
+            book = Path(tmp) / f"{q}.xlsx"
+            if not fetch.curl(URL.format(q), book):
+                print(f"Quartal {q}: nicht vorhanden")
+                continue
+            got = districts(rows(book))
+            print(f"Quartal {q}: Gebietsstand {got[0] or 'unbekannt'}, {len(got[1])} Kreise", flush=True)
+            if got[0] and day(got[0]) > day(best[0]):
+                best = got
+    if not best[1]:
+        raise SystemExit("Keine lesbare Ausgabe gefunden, vermutlich haben sich Adresse oder Aufbau der Datei geändert.")
+    return best
+
+
+def merge(found, old, want):
+    """Neue Zahlen fuer alle Kreise der Karte. Bricht ab, wenn sie nicht glaubhaft sind."""
+    new = {k: [round(found[k][0], 2), found[k][1]] for k in want if all(found.get(k, [0, 0]))}
+    # Kreisreform: OpenStreetMap und Amt sind nicht gleich schnell, so lange gelten die alten Zahlen
+    if missing := [k for k in want if k not in new]:
+        print("Ohne neue Zahlen:", ", ".join(missing))
+        if len(missing) > 0.05 * len(want):
+            raise SystemExit("Zu viele Kreise ohne Zahlen, nichts geändert.")
+        new.update({k: old[k] for k in missing if k in old})
+    both = [k for k in new if k in old]
+    jump = [k for k in both if any(abs(a - b) > 0.2 * b for a, b in zip(new[k], old[k]))]
+    total = [sum(d[k][1] for k in both) for d in (new, old)]
+    if len(jump) > 5 or abs(total[0] - total[1]) > 0.03 * total[1]:
+        raise SystemExit(f"Unglaubwürdige Sprünge, nichts geändert: {jump}, Einwohner {total[1]} -> {total[0]}")
+    return dict(sorted(new.items()))
+
+
+def main(book=None):
+    old = json.loads(OUT.read_text(encoding="utf-8"))
     want = [r["id"] for r in json.loads((SITE / "data/index.json").read_text(encoding="utf-8"))["regions"]]
-    if missing := [k for k in want if not all(found.get(k, [0, 0]))]:
-        raise SystemExit(f"Ohne Zahlen: {missing}")
-    (SITE / "data/kreiszahlen.json").write_text(json.dumps({
-        "attribution": "© Daten (im Auftrag der Herausgebergemeinschaft Statistische Ämter des Bundes und der Länder), Quelle: Destatis, GV-ISys",
-        "stand": stand, "einheit": ["km2", "Einwohner"],
-        "kreise": {k: [round(found[k][0], 2), found[k][1]] for k in sorted(want)},
-    }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{len(want)} Kreise, Gebietsstand {stand}, {sum(found[k][1] for k in want)} Einwohner")
+    stand, found = districts(rows(book)) if book else newest()
+    if not book and day(stand) <= day(old["stand"]) and set(want) <= set(old["kreise"]):
+        print("Schon aktuell:", old["stand"])
+        return
+    new = merge(found, old["kreise"], want)
+    OUT.write_text(json.dumps({**old, "stand": stand, "kreise": new}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{len(new)} Kreise, Gebietsstand {stand}, {sum(v[1] for v in new.values())} Einwohner")
 
 
 if __name__ == "__main__":
