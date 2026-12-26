@@ -36,6 +36,10 @@ def node(i, x, y, tags=DW, v=1, ts=OLD):
     return f"n{i} v{v} dV t{ts} T{tags} x{x:.4f} y{y:.4f}"
 
 
+def order(line):
+    return "nwr".index(line[0]), int(line.split()[0][1:])
+
+
 def world(name, broken=False, extra=()):
     """Auszug eines Bundeslands als OPL-Zeilen."""
     b, x, key = LAENDER[name]
@@ -53,7 +57,7 @@ def world(name, broken=False, extra=()):
               f"de:regionalschluessel={key} Mw{b}@outer",
               f"r{b + 1} v1 dV t{OLD} Ttype=multipolygon,{DW} Mw{b + 2}@outer"]
     lines += extra
-    return sorted(lines, key=lambda s: ("nwr".index(s[0]), int(s.split()[0][1:])))
+    return sorted(lines, key=order)
 
 
 class Fetch(unittest.TestCase):
@@ -70,10 +74,10 @@ class Fetch(unittest.TestCase):
         self.run_fetch()
         self.assertEqual(len(self.ids()), 45)   # 2 x (20 Knoten + 1 Weg + 1 Relation) + n500
 
-    def extract(self, name, seq, ts, **kw):
+    def extract(self, name, seq, ts, lines=None, **kw):
         d = self.geo / name
         (d / "updates").mkdir(parents=True, exist_ok=True)
-        (self.dir / "x.opl").write_text("\n".join(world(name, **kw)) + "\n")
+        (self.dir / "x.opl").write_text("\n".join(sorted(lines, key=order) if lines else world(name, **kw)) + "\n")
         head = "--output-header=osmosis_replication_"
         subprocess.run(["osmium", "cat", self.dir / "x.opl", f"{head}sequence_number={seq}", f"{head}timestamp={ts}",
                         "-o", d / f"{name}-latest.osm.pbf", "--overwrite"], check=True)
@@ -233,6 +237,45 @@ class Fetch(unittest.TestCase):
         self.assertEqual(self.downloads(), 2)
         self.run_fetch()
         self.assertEqual(self.downloads(), 0)
+
+    def test_merged_districts(self):
+        numbers, one = self.out.with_name("kreiszahlen.json"), {"EXTRACTS": "rheinland-pfalz"}
+
+        def regions():
+            return {r["id"] for r in json.loads(self.out.read_text())["regions"]}
+
+        def month_later():
+            self.full_date((dt.date.today() - dt.timedelta(days=31)).isoformat())
+        # Beide Kreise in einem Auszug, wie bei "germany"
+        before = world("rheinland-pfalz") + [x for x in world("hessen") if not x.startswith("n500 ")]
+        self.extract("rheinland-pfalz", 101, ago(1), lines=before)
+        self.run_fetch(VOLL="1", **one)
+        self.assertEqual((regions(), len(self.ids())), ({"07999", "06999"}, 45))
+        # Fusion: Der erste Kreis reicht bis zum Ostrand des zweiten und bekommt einen neuen Schluessel
+        east = {"n1001": "x9.0000", "n1002": "x9.0000"}
+        merged = [" ".join([*x.split()[:-2], east[x.split()[0]], x.split()[-1]]) if x.split()[0] in east else x
+                  for x in before if not x.startswith("r2000 ")]
+        merged = [x.replace("07999", "07998") for x in merged]
+        numbers.write_text(json.dumps({"kreise": {k: [1, 1] for k in ("06999", "07998", "07999")}, "entfallen": ["06999", "07999"]}))
+        self.run_fetch(**one)
+        self.assertEqual(self.downloads(), 0)          # der letzte Gesamtdownload ist noch frisch
+        # Kennt OpenStreetMap die Fusion noch nicht oder ist die neue Grenze kaputt, bleibt alles beim Alten
+        month_later()
+        self.assertIn("Kreise haben sich geaendert", self.run_fetch(**one))
+        self.assertEqual((self.downloads(), regions()), (1, {"07999", "06999"}))
+        month_later()
+        self.extract("rheinland-pfalz", 101, ago(1), lines=[x for x in merged if not x.startswith("r1000 ")])
+        self.assertIn("Kreisgrenze fehlt oder ist kaputt", self.run_fetch(**one))
+        self.assertEqual((regions(), len(self.ids())), ({"07999", "06999"}, 45))
+        month_later()
+        self.extract("rheinland-pfalz", 101, ago(1), lines=merged)
+        self.run_fetch(**one)
+        self.assertEqual((regions(), len(self.ids())), ({"07998"}, 45))
+        self.assertEqual({f["k"] for f in json.loads(self.out.read_text())["fountains"]}, {"07998"})
+        self.assertEqual(len(json.loads(self.out.with_name("kreise.json").read_text())["shapes"]), 1)
+        month_later()
+        self.run_fetch(**one)
+        self.assertEqual(self.downloads(), 0)          # Liste und Karte passen wieder zusammen
 
     def test_sequence_restart(self):
         s = json.loads((self.stand / "stand.json").read_text())
