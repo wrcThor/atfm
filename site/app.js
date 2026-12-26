@@ -565,6 +565,7 @@ document.addEventListener("keydown", e => { if (e.target.id === "q" && e.key ===
     // Ohne die amtlichen Zahlen fehlt nur die Auswahl der Ansichten
     const [index, k, z] = await Promise.all([getJson("data/index.json"), getJson("data/kreise.json"),
       getJson("data/kreiszahlen.json").catch(e => { console.error(e); return {kreise: {}}; })]);
+    if (z.stand) $("area-stamp").textContent = `Gebietsstand ${z.stand};`;
     D = {...index, shapes: k.shapes, numbers: z.kreise, fountains: []};
   } catch (e) {
     console.error(e);

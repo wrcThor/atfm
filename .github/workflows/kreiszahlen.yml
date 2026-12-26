@@ -1,0 +1,42 @@
+name: Einwohner und Flächen aktualisieren
+
+# Amtliche Zahlen je Kreis (Destatis) fuer die Kartenansichten "je Einwohner" und "je Flaeche".
+# Der Commit geht nach main; online kommt er mit dem naechsten Lauf von pages.yml, spaetestens in der folgenden Nacht.
+# Scheitert etwas, bleiben die alten Zahlen, und GitHub schickt eine E-Mail.
+on:
+  schedule:
+    - cron: "41 11 10 3,6,9,12 *"   # am 10. Maerz, Juni, September und Dezember
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kreiszahlen
+  cancel-in-progress: false
+
+jobs:
+  zahlen:
+    permissions:
+      contents: write   # neue Zahlen committen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Neueste Ausgabe holen
+        run: python build/kreiszahlen.py
+      - name: Prüfen und committen
+        run: |
+          if git diff --quiet -- site/data/kreiszahlen.json; then exit 0; fi
+          python build/teilen.py
+          python build/test_teilen.py
+          git config user.name "atfm-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/kreiszahlen.json
+          git commit -m "Daten: Einwohner und Flächen der Kreise"
+          git pull --rebase && git push
