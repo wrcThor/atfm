@@ -76,7 +76,7 @@ jobs:
           tar czf stand.tar.gz stand
           gh release view datenstand > /dev/null 2>&1 || gh release create datenstand --latest=false \
             --title "Zwischenstand der Brunnendaten" \
-            --notes "Interner Zwischenstand für die nächtliche Aktualisierung, wird automatisch ersetzt. © OpenStreetMap-Mitwirkende, ODbL 1.0."
+            --notes "Interner Zwischenstand für die nächtliche Aktualisierung, wird automatisch ersetzt. © OpenStreetMap-Mitwirkende (https://www.openstreetmap.org/copyright), Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/. Bezogen über die Geofabrik."
           gh release upload datenstand stand.tar.gz --clobber
         env:
           GH_TOKEN: ${{ github.token }}
