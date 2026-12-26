@@ -79,5 +79,6 @@ def simplify(geoms):
 
 
 def write(path, source, geoms):
-    path.write_text(json.dumps({"attribution": "© OpenStreetMap-Mitwirkende, ODbL 1.0", "source": source,
+    path.write_text(json.dumps({"attribution": "© OpenStreetMap-Mitwirkende, https://www.openstreetmap.org/copyright",
+                                "license": "ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/", "source": source,
                                 "shapes": simplify(geoms)}, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")

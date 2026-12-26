@@ -9,8 +9,7 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 
 - `site/` – die statische Website (Leaflet, kein Server)
 - `build/fetch.py` – hält die Daten mit den täglichen Änderungen der Geofabrik aktuell (Python-Standardbibliothek, `osmium-tool`, `curl`)
-- `build/kreiszahlen.py` – Fläche und Einwohner je Kreis (`site/data/kreiszahlen.json`), GitHub erneuert sie einmal im Quartal (`.github/workflows/kreiszahlen.yml`).
-  © Statistische Ämter des Bundes und der Länder, Quelle: Destatis, GV-ISys; Verbreitung mit Quellenangabe gestattet, nicht unter ODbL.
+- `build/kreiszahlen.py` – Fläche und Einwohner je Kreis (`site/data/kreiszahlen.json`), GitHub erneuert sie einmal im Quartal (`.github/workflows/kreiszahlen.yml`), Quelle siehe [Daten](#daten)
 - `build/kreise.py` – vereinfacht die Kreisgrenzen für die Übersichtskarte (`site/data/kreise.json`)
 - `build/teilen.py` – teilt die Daten vor jeder Veröffentlichung je Bundesland auf, damit das Handy wenig laden muss.
   Vor dem Öffnen der Seite auf dem eigenen Rechner einmal ausführen
@@ -48,8 +47,8 @@ Die Website zeigt ganz Deutschland. Das Datenfeld ebenso.
 - **Jede Nacht nur die Änderungen** (rund 6 MB) statt des kompletten Auszugs (rund 4,9 GB).
 - **Nachholen:** Der Zwischenstand am Release `datenstand` merkt sich die letzte verarbeitete
   Änderung. Fällt ein Lauf aus, arbeitet der nächste alle fehlenden Tage nach. Morgens gibt es einen zweiten Versuch.
-- **Gesamtdownload:** einmal im Jahr, außerdem automatisch, wenn der Zwischenstand fehlt oder die Geofabrik
-  die nötigen Änderungen nicht mehr anbietet (nach etwa vier Monaten). Von Hand: Actions → „Run workflow“ → Gesamtdownload.
+- **Gesamtdownload:** einmal im Jahr, außerdem automatisch, wenn der Zwischenstand fehlt, die Geofabrik
+  die nötigen Änderungen nicht mehr anbietet (nach etwa vier Monaten) oder sich laut amtlicher Liste die Kreise geändert haben. Von Hand: Actions → „Run workflow“ → Gesamtdownload.
 - **Kreisgrenzen und Friedhöfe** ändern sich nur mit dem Gesamtdownload. Brunnen auf Friedhöfen bekommen das Kennzeichen `c`,
   weil dort viele Hähne nur zum Gießen da sind; auf der Karte und im Datenfeld sind sie deshalb erst einmal ausgeblendet und lassen sich einschalten.
 - **Warnung:** Sind die Daten älter als drei Tage, schlägt der Lauf fehl und GitHub verschickt eine E-Mail.
@@ -74,9 +73,20 @@ im engeren Sinn. Sie gilt nicht für die Daten, die Schrift, Leaflet und das Fot
 
 ### Daten
 
-`site/data/fountains.json` ist eine aus OpenStreetMap abgeleitete Datenbank:
-© [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright),
-[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+**Aus OpenStreetMap abgeleitet:** © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright),
+[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), bezogen über die [Geofabrik](https://download.geofabrik.de/).
+Das gilt für
+- `site/data/fountains.json` (Brunnen) und die daraus erzeugten Dateien `index.json` und `land-*.json`,
+- `site/data/orte.json` (Orte für die Suche),
+- `site/data/kreise.json` (Kreisgrenzen, vereinfacht),
+- `garmin/resources/jsonData/` (Brunnen im Datenfeld, Auswahl),
+- den Zwischenstand am Release `datenstand`.
+
+**Fläche und Einwohner der Kreise** (`site/data/kreiszahlen.json`), nicht unter ODbL: © Daten (im Auftrag der Herausgebergemeinschaft
+Statistische Ämter des Bundes und der Länder), Quelle: Statistisches Bundesamt (Destatis),
+[Gemeindeverzeichnis GV-ISys](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/_inhalt.html),
+Gebietsstand siehe Datei. Vervielfältigung und Verbreitung mit Quellenangabe gestattet.
+**Daten geändert:** Gemeinden zu Kreisen zusammengezählt; die Werte je Einwohner und je Fläche auf atfm.de sind eigene Berechnungen.
 
 ### Schrift und Software
 

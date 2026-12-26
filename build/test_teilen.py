@@ -46,6 +46,16 @@ class Teilen(unittest.TestCase):
         self.assertEqual([r["name"] for r in self.index["regions"] if not shapes.get(r["id"])], [])
 
 
+    def test_every_data_file_names_its_source(self):
+        for path in (SITE / "data").glob("*.json"):
+            d = json.loads(path.read_text(encoding="utf-8"))
+            if path.name == "kreiszahlen.json":
+                self.assertIn("Destatis", d["attribution"])
+                self.assertIn("geändert", d["hinweis"])
+            else:
+                self.assertIn("OpenStreetMap", d["attribution"], path.name)
+                self.assertIn("opendatacommons.org", d["license"], path.name)
+
     def test_numbers_per_district(self):
         z = json.loads((SITE / "data/kreiszahlen.json").read_text(encoding="utf-8"))
         have = [r for r in self.index["regions"] if r["id"] in z["kreise"]]
