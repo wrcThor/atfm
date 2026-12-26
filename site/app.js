@@ -115,8 +115,50 @@ function pct(list) { return list.length ? Math.round(100 * list.reduce((s, f) =>
 const sum = (list, k) => list.reduce((s, r) => s + r[k], 0);
 const share = list => { const n = sum(list, "n"); return n ? Math.round(100 * sum(list, "k") / (n * GAPS.length)) : 0; };
 const bar = p => `<span class="bar" title="${p} % der Angaben vorhanden"><i style="width:${p}%"></i></span>`;
-const rowLand = s => { const l = ofState(s); return `<a class="reg" href="#l-${s}"><span class="nm">${esc(l[0].state)}</span><small>${fmt(sum(l, "n"))}</small>${bar(share(l))}</a>`; };
-const rowKreis = r => `<a class="reg" href="#k-${esc(r.id)}"><span class="nm">${esc(r.name)}</span><small>${fmt(r.n)}</small>${bar(share([r]))}</a>`;
+// ---------- Ansichten der Uebersichtskarte ----------
+// Farbe je Stufe, Obergrenze (nicht mehr enthalten), Text; die letzte Zeile gilt fuer Kreise ohne Wasserstellen
+const NONE = ["#9aa7ad", 0, "keine Wasserstellen"];
+const BLUE = ["#c3daf2", "#7fb0e0", "#2c73b8", "#0b3566"];
+const VIEWS = {
+  k: {name: "Vollständigkeit", title: "Angaben vorhanden", steps: [["#f7c9e1", 8, "unter 8 %"], ["#ee8fc0", 16, "8 bis 15 %"], ["#d6127e", 28, "16 bis 27 %"], ["#7d0a4a", 101, "ab 28 %"], NONE],
+    text: "Farbe und Balken zeigen, wie vollständig die Angaben zu Flaschen, Winterbetrieb und Kosten sind."},
+  e: {name: "je Einwohner", title: "Je 10.000 Einwohner", unit: "je 10.000 Einwohner", col: 1, per: 10000,
+    steps: [[BLUE[0], 0.5, "unter 0,5"], [BLUE[1], 1, "0,5 bis unter 1"], [BLUE[2], 2, "1 bis unter 2"], [BLUE[3], Infinity, "ab 2"], NONE]},
+  f: {name: "je Fläche", title: "Je 100 km²", unit: "je 100 km²", col: 0, per: 100,
+    steps: [[BLUE[0], 1, "unter 1"], [BLUE[1], 3, "1 bis unter 3"], [BLUE[2], 10, "3 bis unter 10"], [BLUE[3], Infinity, "ab 10"], NONE]},
+};
+let view = "k";
+// Wasserstellen je Einwohner oder Flaeche, ohne Friedhoefe; null, wenn amtliche Zahlen fehlen (Kreisreform)
+function rate(list, v) {
+  const w = VIEWS[v], base = list.reduce((s, r) => s + (D.numbers[r.id]?.[w.col] ?? NaN), 0);
+  return base > 0 ? Math.round(100 * w.per * (sum(list, "n") - sum(list, "c")) / base) / 100 : null;
+}
+const num = x => x === null ? "–" : x.toLocaleString("de-DE", {minimumFractionDigits: x < 10 ? 2 : 1, maximumFractionDigits: x < 10 ? 2 : 1});
+function areaColor(r) {
+  const s = VIEWS[view].steps, x = view === "k" ? (r.n ? share([r]) : null) : rate([r], view) || null;
+  return x === null ? NONE[0] : s.find(t => x < t[1])[0];
+}
+const tip = r => `${esc(r.name)}: ` + (view === "k" ? `${fmt(r.n)} Wasserstellen, ${share([r])} % der Angaben` : `${num(rate([r], view))} Wasserstellen ${VIEWS[view].unit}`);
+// Rechts die Anzahl oder der Wert der Ansicht; dort ist der laengste Balken der hoechste Wert der Liste
+function row(href, name, list, max) {
+  const x = view === "k" ? null : rate(list, view);
+  return `<a class="reg" href="#${esc(href)}"><span class="nm">${esc(name)}</span>` + (view === "k" ? `<small>${fmt(sum(list, "n"))}</small>${bar(share(list))}`
+    : `<small>${num(x)}</small><span class="bar blue"><i style="width:${max ? Math.round(100 * x / max) : 0}%"></i></span>`) + "</a>";
+}
+const top1 = lists => view === "k" ? 0 : Math.max(...lists.map(l => rate(l, view)));
+const rowsKreis = l => { const m = top1(l.map(r => [r])); return l.map(r => row("k-" + r.id, r.name, [r], m)).join(""); };
+const rowsLand = states => { const l = states.map(ofState), m = top1(l); return states.map((s, i) => row("l-" + s, l[i][0].state, l[i], m)).join(""); };
+const viewText = () => VIEWS[view].text || `Farbe, Zahl und Balken zeigen, wie viele Wasserstellen ${VIEWS[view].unit} in OpenStreetMap eingetragen sind, ohne Friedhöfe. Wenige können auch heißen, dass dort noch Brunnen fehlen.`;
+function setView(v) {
+  view = v;
+  document.querySelector(".mapkey").innerHTML = keyHtml();
+  if (!sel && !kreis && !near) {
+    const q = $("q")?.value;
+    land ? panelLand(land) : panelHome();
+    if (q) { $("q").value = q; search(q); }
+  }
+  update();
+}
 
 function renderFigs() {
   const all = D.regions, n = sum(all, "n");
@@ -175,7 +217,7 @@ function search(q) {
   if (!places && !placesFailed) loadPlaces().catch(e => console.error(e)).then(() => { const i = $("q"); if (i) search(i.value); });
   const found = places ? findPlaces(q) : [], max = 15;
   $("hits").innerHTML = (found.length ? `<h3>Orte</h3>${found.slice(0, max).map(rowPlace).join("")}${found.length > max ? `<p class="mut">${fmt(found.length - max)} weitere Treffer. Gib mehr Buchstaben oder den Kreis dazu ein, zum Beispiel „Erbach Rheingau“.</p>` : ""}` : "")
-    + (kr.length ? `<h3>Kreise und Städte</h3>${kr.slice(0, 8).map(rowKreis).join("")}` : "")
+    + (kr.length ? `<h3>Kreise und Städte</h3>${rowsKreis(kr.slice(0, 8))}` : "")
     + (placesFailed ? `<p class="mut">Die Ortsliste konnte nicht geladen werden. <button class="link" data-places>Noch einmal versuchen</button></p>`
       : !places ? `<p class="mut">Orte werden geladen …</p>` : !found.length && !kr.length ? `<p class="mut">Keinen Ort mit diesem Namen gefunden. Prüfe die Schreibweise oder nimm einen Nachbarort.</p>` : "");
 }
@@ -184,24 +226,25 @@ function focusSearch() { wantFind = false; $("q").scrollIntoView({block: innerWi
 function panelHome() {
   const states = [...new Set(D.regions.map(r => r.id.slice(0, 2)))].sort((a, b) => stateName(a).localeCompare(stateName(b), "de"));
   $("panel").innerHTML = `<p style="margin-top:0"><button class="btn" data-near>Brunnen in meiner Nähe</button></p><h2 style="margin-top:0">Bundesland wählen</h2>
-    <p class="mut">Tippe auf die Karte oder in die Liste. Farbe und Balken zeigen, wie vollständig die Angaben zu Flaschen, Winterbetrieb und Kosten sind.</p>
-    <div class="keyrow">${keyHtml()}</div>${searchBox}<div id="lands">${states.map(rowLand).join("")}</div>
+    <p class="mut">Tippe auf die Karte oder in die Liste. ${viewText()}</p>
+    <div class="keyrow">${keyHtml()}</div>${searchBox}<div id="lands">${rowsLand(states)}</div>
     <p class="mut">Ein Brunnen fehlt ganz? <button class="link" data-new>In MapComplete eintragen</button></p>`;
   $("panel").scrollTop = 0;
   if (wantFind) focusSearch();
 }
+const perText = l => rate(l, "e") === null ? "" : `<p class="mut">Eingetragen ohne Friedhöfe: ${num(rate(l, "e"))} je 10.000 Einwohner · ${num(rate(l, "f"))} je 100 km²</p>`;
 function panelLand(s) {
   const l = ofState(s), n = sum(l, "n");
   $("panel").innerHTML = `<button class="back" data-go="start">← Alle Bundesländer</button><h2 style="margin-top:4px">${esc(l[0].state)}</h2>
-    <p class="mut">${fmt(n)} Wasserstellen · ${share(l)} % der Angaben vorhanden · ${l.length === 1 ? "1 Stadt" : l.length + " Kreise und Städte"}</p>
-    <div>${l.map(rowKreis).join("")}</div>`;
+    <p class="mut">${fmt(n)} Wasserstellen · ${share(l)} % der Angaben vorhanden · ${l.length === 1 ? "1 Stadt" : l.length + " Kreise und Städte"}</p>${perText(l)}
+    ${view === "k" ? "" : `<p class="mut">${viewText()}</p>`}<div class="keyrow">${keyHtml()}</div><div>${rowsKreis(l)}</div>`;
   $("panel").scrollTop = 0;
 }
 function panelRegion(id) {
   const r = region(id);
   const all = D.fountains.filter(f => f.k === id), fs = all.filter(visible), hidden = all.length - fs.length;
   $("panel").innerHTML = `<button class="back" data-go="l-${esc(id.slice(0, 2))}">← ${esc(r.state)}</button><h2 style="margin-top:4px">${esc(r.name)}</h2>
-    <p class="mut">${fs.length} Wasserstellen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>
+    <p class="mut">${fs.length} Wasserstellen · ${pct(fs)} % der Angaben vorhanden${hidden ? ` · ${hidden} auf Friedhöfen ausgeblendet` : ""}</p>${perText([r])}
     ${all.length ? `<p class="mut">Hohle Punkte: Angaben fehlen. Braun: im Winter meist abgestellt. Grau mit ⚠: Warnung, zum Beispiel „kein Trinkwasser“.${all.some(f => f.c) ? " Auf Friedhöfen sind viele Hähne nur zum Gießen gedacht." + (hidden ? " Einblenden kannst du sie oben rechts auf der Karte." : "") : ""}</p>` : `<p>In OpenStreetMap ist hier noch keine Trinkwasserstelle eingetragen. Kennst du eine? <button class="link" data-new>In MapComplete eintragen</button></p>`}
     <ul class="list">${fs.map(f => { const g = GAPS.length - known(f);
       return `<li><button data-f="${esc(f.id)}">${sign(f)}${esc(nameOf(f))}${f.t.name && f.o ? " · " + esc(f.o) : ""}<br>${g ? `<span class="gap">${g} ${g === 1 ? "Angabe fehlt" : "Angaben fehlen"}</span>` : `<small>vollständig</small>`}</button></li>`; }).join("")}</ul>`;
@@ -303,6 +346,19 @@ function initMap() {
     return d;
   };
   box.addTo(map);
+  if (Object.keys(D.numbers).length) {
+    const pick = L.control({position: "topright"});
+    pick.onAdd = () => {
+      const d = L.DomUtil.create("div", "leaflet-bar mapview");
+      d.innerHTML = `<label><span>Karte zeigt</span><select id="view" aria-label="Karte zeigt">${Object.entries(VIEWS).map(([v, w]) => `<option value="${v}">${w.name}</option>`).join("")}</select></label>`;
+      L.DomEvent.disableClickPropagation(d);
+      const s = d.querySelector("select");
+      s.value = view;   // manche Browser merken sich die letzte Auswahl
+      s.addEventListener("change", () => setView(s.value));
+      return d;
+    };
+    pick.addTo(map);
+  }
   const key = L.control({position: "bottomleft"});
   key.onAdd = () => {
     const d = L.DomUtil.create("div", "leaflet-bar mapkey");
@@ -317,14 +373,13 @@ function initMap() {
     const rings = (D.shapes[r.id] || []).map(outline);
     if (!rings.length) continue;
     // Jeder Ring einzeln; ausgeschnittene Staedte liegen als eigene Flaeche darueber
-    areas[r.id] = L.polygon(rings, areaStyle(r)).bindTooltip(`${esc(r.name)}: ${fmt(r.n)} Wasserstellen, ${share([r])} % der Angaben`, {sticky: true})
+    areas[r.id] = L.polygon(rings, areaStyle(r)).bindTooltip(() => tip(r), {sticky: true})
       .on("click", () => { if (!detail()) go(r.id.startsWith(land) && land ? "k-" + r.id : "l-" + r.id.slice(0, 2)); }).addTo(map);
   }
   map.on("moveend", update);
 }
-const keyHtml = () => "<b>Angaben vorhanden</b>" + STEPS.map(([c, , t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
+const keyHtml = () => `<b>${VIEWS[view].title}</b>` + VIEWS[view].steps.map(([c, , t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
 const GERMANY = [[47.27, 5.87], [55.06, 15.04]];
-const STEPS = [["#f7c9e1", 8, "unter 8 %"], ["#ee8fc0", 16, "8 bis 15 %"], ["#d6127e", 28, "16 bis 27 %"], ["#7d0a4a", 101, "ab 28 %"], ["#9aa7ad", 0, "keine Wasserstellen"]];
 // Tausendstelgrad, erster Punkt absolut, danach Unterschiede (build/kreise.py)
 function outline(flat) {
   let a = 0, b = 0; const out = [];
@@ -335,7 +390,7 @@ function outline(flat) {
 const detail = () => map.getZoom() >= 9 || ((!!kreis || (near && !!from)) && map.getZoom() >= 7);
 function areaStyle(r) {
   if (map && detail()) return {color: "#13242e", weight: r.id === kreis ? 3 : 1, opacity: r.id === kreis ? 0.9 : 0.35, fillOpacity: 0};
-  const p = share([r]), c = r.n ? STEPS.find(s => p < s[1])[0] : STEPS[4][0], other = land && !r.id.startsWith(land);
+  const c = areaColor(r), other = land && !r.id.startsWith(land);
   return {color: "#fff", weight: 1, opacity: other ? 0.4 : 1, fillColor: c, fillOpacity: other ? 0.2 : 0.85};
 }
 // Nach jeder Bewegung: passende Ansicht zeigen und die sichtbaren Bundeslaender nachladen
@@ -344,6 +399,7 @@ function update() {
   for (const r of D.regions) areas[r.id]?.setStyle(areaStyle(r));
   document.querySelector(".mapkey").hidden = d;
   document.querySelector(".mapopt").hidden = !d;
+  const pick = document.querySelector(".mapview"); if (pick) pick.hidden = d;
   if (d !== map.hasLayer(layer)) d ? layer.addTo(map) : layer.remove();
   if (!d) return;
   const view = map.getBounds(), need = new Set();
@@ -506,8 +562,10 @@ document.addEventListener("keydown", e => { if (e.target.id === "q" && e.key ===
 (async () => {
   $("panel").textContent = "Brunnen werden geladen …";
   try {
-    const [index, k] = await Promise.all([getJson("data/index.json"), getJson("data/kreise.json")]);
-    D = {...index, shapes: k.shapes, fountains: []};
+    // Ohne die amtlichen Zahlen fehlt nur die Auswahl der Ansichten
+    const [index, k, z] = await Promise.all([getJson("data/index.json"), getJson("data/kreise.json"),
+      getJson("data/kreiszahlen.json").catch(e => { console.error(e); return {kreise: {}}; })]);
+    D = {...index, shapes: k.shapes, numbers: z.kreise, fountains: []};
   } catch (e) {
     console.error(e);
     $("panel").innerHTML = failed;

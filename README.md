@@ -9,6 +9,9 @@ wo Angaben fehlen, und verlinkt zum Ergänzen auf den jeweiligen Brunnen in
 
 - `site/` – die statische Website (Leaflet, kein Server)
 - `build/fetch.py` – hält die Daten mit den täglichen Änderungen der Geofabrik aktuell (Python-Standardbibliothek, `osmium-tool`, `curl`)
+- `build/kreiszahlen.py` – Fläche und Einwohner je Kreis (`site/data/kreiszahlen.json`), von Hand etwa einmal im Jahr.
+  © Statistische Ämter des Bundes und der Länder, Quelle: Destatis, GV-ISys; Verbreitung mit Quellenangabe gestattet, nicht unter ODbL.
+  Dabei auch den Gebietsstand in der Fußzeile von `site/index.html` anpassen
 - `build/kreise.py` – vereinfacht die Kreisgrenzen für die Übersichtskarte (`site/data/kreise.json`)
 - `build/teilen.py` – teilt die Daten vor jeder Veröffentlichung je Bundesland auf, damit das Handy wenig laden muss.
   Vor dem Öffnen der Seite auf dem eigenen Rechner einmal ausführen
