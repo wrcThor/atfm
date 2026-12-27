@@ -73,6 +73,8 @@ BEKANNTE PROBLEME
 • In schmalen Feldern werden lange Namen abgeschnitten. Dann können auch die Zeichen „*“ und „!“ dahinter fehlen. Abhilfe: das Feld breiter machen oder antippen und die Details lesen.
 • Läuft der Edge etwa 25 Tage ohne Neustart, reagiert das Feld möglicherweise nicht mehr auf Antippen. Abhilfe: Edge neu starten.
 • „Gespeichert“ kann auch erscheinen, wenn der Edge den Brunnen nicht übernommen hat, zum Beispiel bei voller Favoritenliste. Sieh im Zweifel unter „Favoriten“ nach.
+• Nach einer Vorbeifahrt kann wieder ein zurückliegender Brunnen angezeigt werden, solange der nächste in Fahrtrichtung nicht näher ist. Das Datenfeld kennt deine geplante Route nicht.
+• Die Entfernung ist die Luftlinie. Die tatsächliche Strecke kann länger sein, zum Beispiel am anderen Flussufer oder auf einer Insel. Die Navigation zum Brunnen zeigt die echte Strecke.
 
 BERECHTIGUNGEN
 Position: um den nächsten Brunnen zu finden. Orte speichern: für „Favorit“. Aktivität steuern: um die Navigation zu starten. Das Feld hat keinen Internetzugriff und sendet nichts.
@@ -125,6 +127,8 @@ KNOWN ISSUES
 • Long names are cut off in narrow fields. The marks "*" and "!" after the name can then be missing too. Workaround: use a wider field, or tap it and read the details.
 • If the Edge runs for about 25 days without a restart, the field may stop responding to taps. Workaround: restart the Edge.
 • "Gespeichert" (saved) may appear even if the Edge did not store the fountain, for example because the list of favourites is full. If in doubt, check your favourites.
+• After passing a fountain, a fountain further back may appear again while the next one ahead is still farther away. The field does not know your planned route.
+• The distance shown is straight-line distance. The actual route can be longer, for example on the other side of a river or on an island. Navigation to the fountain shows the real distance.
 
 PERMISSIONS
 Position: to find the nearest fountain. Saving locations: for "Favorit". Activity control: to start navigation. The field has no internet access and sends nothing.
