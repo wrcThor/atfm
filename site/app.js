@@ -275,7 +275,7 @@ function openF(f) {
   $("panel").innerHTML = `<button class="back" data-go="${near && from ? near : "k-" + esc(f.k)}">← ${near && from ? esc(from.name || "In meiner Nähe") : esc(r?.name || "Übersicht")}</button>
     <h2 style="margin-top:4px">${esc(nameOf(f))}</h2>
     ${warn ? `<p class="${noWater(f) ? "stop" : "warn"}">⚠ ${warn}</p>` : ""}
-    <p class="disclaimer">${warn ? "" : "In OpenStreetMap als Trinkwasserstelle eingetragen. "}Ich prüfe weder die Wasserqualität noch die Angaben. <b>Maßgeblich ist die Beschilderung vor Ort.</b> <small>Privates, kostenloses Hobbyprojekt.</small></p>
+    <p class="disclaimer">${warn ? "" : "In OpenStreetMap als Trinkwasserstelle eingetragen. "}Ich prüfe weder die Wasserqualität noch die Angaben. <b>Maßgeblich ist die Beschilderung vor Ort.</b> <b>Nutzung auf eigene Verantwortung.</b></p>
     ${caution(f) ? `<p class="note">${caution(f)}</p>` : ""}
     ${f.t.description ? `<p>${esc(f.t.description)}</p>` : ""}
     <dl class="facts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
