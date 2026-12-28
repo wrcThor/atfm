@@ -33,7 +33,7 @@ Erst nach der Prüfung der Datei kommt Schritt 2 mit Texten und Bildern.
 
 ## Beschreibung (Deutsch)
 
-WICHTIG: Privates, kostenloses Hobbyprojekt ohne Gewinnerzielungsabsicht. Die Daten stammen aus OpenStreetMap. Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. Ob ein eingetragener Brunnen wirklich Trinkwasser führt, kann ich nicht garantieren. Maßgeblich ist die Beschilderung vor Ort. Nutzung auf eigene Verantwortung.
+WICHTIG: Nutzung auf eigene Verantwortung. Die Daten stammen aus OpenStreetMap. Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. Ob ein eingetragener Brunnen wirklich Trinkwasser führt, kann ich nicht garantieren. Maßgeblich ist die Beschilderung vor Ort.
 
 Zeigt dir während der Fahrt den nächsten Trinkbrunnen: Name, Entfernung und Richtung. Kommst du in die Nähe, gibt es einen Ton. Alles direkt auf dem Edge, ohne Handy, ohne Internet und ohne geplante Strecke.
 
@@ -87,7 +87,7 @@ Unabhängiges Projekt, von Garmin weder betrieben noch unterstützt.
 
 ## Beschreibung (Englisch)
 
-IMPORTANT: Private, free hobby project, not for profit. The data comes from OpenStreetMap. I check neither the water quality nor whether the information is correct or up to date. I cannot guarantee that a listed fountain really provides drinking water. The signs on site are what counts. Use at your own risk.
+IMPORTANT: Use at your own risk. The data comes from OpenStreetMap. I check neither the water quality nor whether the information is correct or up to date. I cannot guarantee that a listed fountain really provides drinking water. The signs on site are what counts.
 
 Shows the nearest drinking fountain while you ride: name, distance and direction. You hear a tone when you get close. It all runs on your Edge, with no phone, no internet and no planned route.
 
