@@ -1,10 +1,10 @@
 # Trinkbrunnen auf dem Garmin Edge – Anleitung
 
 > **Privates, kostenloses Hobbyprojekt ohne Gewinnerzielungsabsicht.** Die Daten stammen aus OpenStreetMap.
-> Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. Ob ein eingetragener Brunnen wirklich Trinkwasser führt, kann ich nicht garantieren. **Maßgeblich ist die Beschilderung vor Ort.** Nutzung auf eigene Verantwortung.
+> Ich prüfe weder die Wasserqualität noch, ob die Angaben richtig oder aktuell sind. Ob ein eingetragener Brunnen wirklich Trinkwasser führt, kann ich nicht garantieren. **Maßgeblich ist die Beschilderung vor Ort. Nutzung auf eigene Verantwortung.**
 
 Das Datenfeld **Trinkbrunnen** zeigt dir während der Fahrt den nächsten Trinkbrunnen: Name, Entfernung und Richtung.
-Kommst du in die Nähe, gibt es einen Ton. Alles funktioniert **ohne Handy und ohne Internet**.
+Kommst du in die Nähe, gibt es einen Ton. Alles direkt auf dem Edge, **ohne Handy, ohne Internet und ohne geplante Strecke.**
 
 | | |
 |---|---|
@@ -119,7 +119,7 @@ Das `!` steht auf allen Modellen aus denselben Gründen hinter dem Namen:
 - **Mit Touchscreen:** Tippe das Feld an. Der Grund steht in den Details, Warnungen zum Wasser ganz oben.
 - **Ohne Touchscreen (Edge 540, 550, MTB):** Suche den Brunnen auf [atfm.de](https://atfm.de). Am Edge lässt sich der Grund nicht anzeigen.
 
-**Kein `!` heißt nicht, dass das Wasser geprüft ist.** In schmalen Feldern kann das Zeichen bei langen Namen fehlen, und nicht jeder Hinweis steht in OpenStreetMap. Maßgeblich ist die Beschilderung vor Ort.
+**Kein `!` heißt nicht, dass das Wasser geprüft ist.** In schmalen Feldern kann das Zeichen bei langen Namen fehlen, und nicht jeder Hinweis steht in OpenStreetMap. Maßgeblich ist die Beschilderung vor Ort. Fehlt ein Schild oder bist du unsicher, trink das Wasser nicht. Nutzung auf eigene Verantwortung.
 
 **Meldungen**
 
@@ -201,7 +201,7 @@ So kommst du auf dem Edge dorthin:
 - **Nicht dabei** sind außerdem Brunnen, die in OpenStreetMap als „kein Trinkwasser“, „nur bedingt trinkbar“, „unbehandelt“, „auf eigene Gefahr“, „nicht amtlich als Trinkwasser ausgewiesen“, Gießwasser, stillgelegt oder defekt eingetragen sind oder bei denen ein Hinweistext dort Zweifel am Wasser nahelegt.
 - **Die Daten sind fest eingebaut.** Neue Brunnen kommen erst mit einer neuen Version des Datenfelds auf den Edge.
 - **Privatsphäre:** Das Datenfeld hat keinen Internetzugriff und sendet nichts. Deine Position verlässt den Edge dadurch nicht.
-- **Während der Fahrt** gilt: Straße vor Display. Details am besten im Stehen lesen.
+- **Während der Fahrt** gilt: Straße vor Display. Bedienung und Einstellungen nur im Stand – nicht während der Fahrt. Achte stets auf den Straßenverkehr.
 
 **Angaben ergänzen:** Auf [atfm.de](https://atfm.de) siehst du, was bei welchem Brunnen fehlt, und kommst von dort direkt zum Eintragen.
 
