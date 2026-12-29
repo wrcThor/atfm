@@ -40,11 +40,11 @@ Zeigt dir während der Fahrt den nächsten Trinkbrunnen: Name, Entfernung und Ri
 Gesucht wird immer von deiner aktuellen Position aus. Das hilft auch bei spontanen Fahrten, bei Umwegen und Umleitungen und im Funkloch.
 
 FUNKTIONEN
-• Rund 10.000 Brunnen und Wasserhähne in ganz Deutschland, die in OpenStreetMap als Trinkwasserstelle eingetragen sind
+• Rund 11.700 Brunnen und Wasserhähne in ganz Deutschland, die in OpenStreetMap als Trinkwasserstelle eingetragen sind
 • Pfeil zum Brunnen und Entfernung in Luftlinie
 • Ton und blaues Feld, sobald ein Brunnen im Warnradius liegt (1 bis 5 km, abschaltbar)
 • Antippen zeigt, was bekannt ist: Flaschen füllen, Winterbetrieb, Kosten, Rollstuhl, Öffnungszeiten (nur mit Touchscreen)
-• Brunnen als Favorit speichern oder direkt hinfahren (nur mit Touchscreen)
+• Brunnen als Favorit speichern oder direkt dorthin navigieren (nur mit Touchscreen)
 • Zeichen hinter dem Namen: „!“ = eingeschränkter Zugang, Kosten oder Warnung, „*“ = saisonal
 • Ab Werk ausgeblendet, aber einschaltbar: Wasserstellen auf Friedhöfen (rund 2.000) und saisonale Brunnen im Winter
 
@@ -67,14 +67,14 @@ BITTE BEACHTEN
 • Nur Brunnen in Deutschland. Ist der nächste mehr als 50 km entfernt, zeigt das Feld keinen an.
 • Ob ein Brunnen läuft, siehst du erst vor Ort. Bist du unsicher, trink das Wasser nicht. Nimm immer eine Reserve mit.
 • Nicht jeder Brunnen ist erfasst. Neue Brunnen kommen mit einer neuen Version des Datenfelds.
-• Bediene das Feld nicht während der Fahrt, sondern im Stehen.
+• Bediene das Feld nicht während der Fahrt – nur im Stehen. Achte stets auf den Straßenverkehr.
 
 BEKANNTE PROBLEME
 • In schmalen Feldern werden lange Namen abgeschnitten. Dann können auch die Zeichen „*“ und „!“ dahinter fehlen. Abhilfe: das Feld breiter machen oder antippen und die Details lesen.
 • Läuft der Edge etwa 25 Tage ohne Neustart, reagiert das Feld möglicherweise nicht mehr auf Antippen. Abhilfe: Edge neu starten.
 • „Gespeichert“ kann auch erscheinen, wenn der Edge den Brunnen nicht übernommen hat, zum Beispiel bei voller Favoritenliste. Sieh im Zweifel unter „Favoriten“ nach.
-• Nach einer Vorbeifahrt kann wieder ein zurückliegender Brunnen angezeigt werden, solange der nächste in Fahrtrichtung nicht näher ist. Das Datenfeld kennt deine geplante Route nicht.
-• Die Entfernung ist die Luftlinie. Die tatsächliche Strecke kann länger sein, zum Beispiel am anderen Flussufer oder auf einer Insel. Die Navigation zum Brunnen zeigt die echte Strecke.
+• Bei einer Strecke mit mehreren Brunnen (z. B. A nach 5 km, B nach 10 km, C nach 20 km) wird nach der Vorbeifahrt an B wieder der zurückliegende Brunnen A angezeigt. Der in Fahrtrichtung liegende Brunnen C erscheint erst, wenn er näher ist als Brunnen A. Dies ist kein Bug sondern ein Feature: Das Datenfeld kennt die Route nicht und zeigt den nächsten Brunnen nach Luftlinie an.
+• Die Entfernung zum Brunnen wird als Luftlinie angegeben. Die tatsächliche Fahrrad-Strecke kann wesentlich größer sein, zum Beispiel wenn der Brunnen am anderen Flussufer oder auf einer Insel liegt und nur über Brücken oder Fähren erreichbar ist. Die tatsächliche Entfernung zeigt die Navigation zum Brunnen.
 
 BERECHTIGUNGEN
 Position: um den nächsten Brunnen zu finden. Orte speichern: für „Favorit“. Aktivität steuern: um die Navigation zu starten. Das Feld hat keinen Internetzugriff und sendet nichts.
@@ -94,7 +94,7 @@ Shows the nearest drinking fountain while you ride: name, distance and direction
 The fountains are stored on the device, and the search always starts from where you are. So it also helps on spontaneous rides, on detours and where there is no mobile coverage.
 
 FEATURES
-• About 10,000 fountains and taps across Germany that are listed as drinking water points in OpenStreetMap
+• About 11,700 fountains and taps across Germany that are listed as drinking water points in OpenStreetMap
 • Arrow to the fountain and straight-line distance
 • Tone and blue field as soon as a fountain is within your alert radius (1 to 5 km, can be turned off)
 • Tap to see what is known: bottle filling, winter operation, cost, wheelchair access, opening hours (touchscreen only)
@@ -121,14 +121,14 @@ PLEASE NOTE
 • Fountains in Germany only. Nothing is shown if the nearest one is more than 50 km away.
 • No guarantee: only the signs on site show whether a fountain is running and whether its water is meant for drinking. If in doubt, do not drink it. Always carry spare water.
 • Not every fountain is included. New ones arrive with a new version of the data field.
-• Do not operate the field while riding. Stop first.
+• Don't use the control while driving – only when stationary. Always keep an eye on the traffic.
 
 KNOWN ISSUES
 • Long names are cut off in narrow fields. The marks "*" and "!" after the name can then be missing too. Workaround: use a wider field, or tap it and read the details.
 • If the Edge runs for about 25 days without a restart, the field may stop responding to taps. Workaround: restart the Edge.
 • "Gespeichert" (saved) may appear even if the Edge did not store the fountain, for example because the list of favourites is full. If in doubt, check your favourites.
-• After passing a fountain, a fountain further back may appear again while the next one ahead is still farther away. The field does not know your planned route.
-• The distance shown is straight-line distance. The actual route can be longer, for example on the other side of a river or on an island. Navigation to the fountain shows the real distance.
+• On a route with several fountains (e.g. A after 5 km, B after 10 km, C after 20 km), after passing B the previous fountain A is shown again. The next fountain C in driving direction appears only when it is closer than fountain A. This is not a bug but a feature: The data field does not know the route and shows the next fountain by straight-line distance.
+• The distance to a fountain is given as straight-line distance. The actual cycling distance can be substantially greater, for example if the fountain is on the other side of a river or on an island and only reachable via bridges or ferries. The actual distance is shown by the navigation to the fountain.
 
 PERMISSIONS
 Position: to find the nearest fountain. Saving locations: for "Favorit". Activity control: to start navigation. The field has no internet access and sends nothing.
