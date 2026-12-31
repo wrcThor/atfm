@@ -7,6 +7,9 @@ Bis 0.3.0 galt eine andere Zählung. Noch ist das Datenfeld eine Testversion.
 
 ## Unveröffentlicht
 
+### Geplant (noch nicht umgesetzt)
+- In der ersten Zeile der Brunnendetailsansicht ergänzen: „ – im Zweifel nicht trinken“ (hinter „Ungeprüft! Schild vor Ort beachten“). Muss **vorab getestet werden** (Simulator auf dem Mac) und nur dann in einer neuen Version eintragen.
+
 ## 2026.12.2 – 25.12.2026
 
 ### Neu
